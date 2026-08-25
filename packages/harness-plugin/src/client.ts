@@ -417,7 +417,7 @@ function PetSettingsView({ remote }: { remote: PetRemote }): React.ReactElement 
           ...snapshot.menuExtensions.map((action) => checkbox(action.label[locale], draft.menuActions.includes(action.id), (checked) => mutate((next) => { next.menuActions = checked ? [...new Set([...next.menuActions, action.id])] : next.menuActions.filter((item) => item !== action.id) })))))),
     React.createElement('section', { style: styles.group },
       React.createElement('h4', { style: styles.groupTitle }, c.collection),
-      React.createElement('div', { style: styles.row }, c.treasuresFound, React.createElement('output', { style: { ...styles.output, ...styles.value } }, `🪎 × ${snapshot.stats.treasuresFound}`))),
+      React.createElement('div', { style: styles.row }, c.treasuresFound, React.createElement('output', { style: { ...styles.output, ...styles.value } }, `🎁 × ${snapshot.stats.treasuresFound}`))),
     soundRemote && React.createElement(SoundSettings, { remote: soundRemote, locale, embedded: true }),
     React.createElement('div', { style: error ? styles.error : styles.status, role: 'status' }, error || status),
   )

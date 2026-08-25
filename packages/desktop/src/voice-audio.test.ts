@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
-import { analyzePcm16Wav, downmixAudio, encodePcmWav, normalizeVoiceAudio, resampleAudio, VOICE_CUE_FILES, VOICE_SAMPLE_RATE } from './voice-audio.js'
+import { analyzePcm16Wav, downmixAudio, encodePcmWav, normalizeVoiceAudio, padVoiceAudio, resampleAudio, VOICE_CUE_FILES, VOICE_SAMPLE_RATE } from './voice-audio.js'
 
 describe('voice audio', () => {
   it('downmixes channels without clipping their average', () => {
@@ -23,6 +23,11 @@ describe('voice audio', () => {
       expect.closeTo(0.0005, 6),
       expect.closeTo(-0.0005, 6),
     ])
+  })
+
+  it('pads speech with silence so offline recognizers can detect its boundaries', () => {
+    const result = padVoiceAudio(new Float32Array([0.25, -0.25]), 10, 0.3, 0.5)
+    expect([...result]).toEqual([0, 0, 0, 0.25, -0.25, 0, 0, 0, 0, 0])
   })
 
   it('encodes mono 16-bit PCM WAV data', () => {

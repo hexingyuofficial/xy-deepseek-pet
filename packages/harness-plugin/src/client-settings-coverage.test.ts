@@ -57,4 +57,9 @@ describe('pet settings UI coverage', () => {
     expect(clientSource).toContain('resetThemeColor')
     expect(clientSource).toContain('next.accentColor = DEFAULT_PET_ACCENT_COLOR')
   })
+
+  it('uses a broadly supported emoji for the treasure count', () => {
+    expect(clientSource).toContain('`🎁 × ${snapshot.stats.treasuresFound}`')
+    expect(clientSource).not.toContain('🪎')
+  })
 })

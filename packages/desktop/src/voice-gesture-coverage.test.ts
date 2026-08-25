@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 describe('hold-to-record pointer coverage', () => {
   const renderer = readFileSync(new URL('./renderer.ts', import.meta.url), 'utf8')
+  const windowsSpeech = readFileSync(new URL('../native/windows/xy-speech-windows.ps1', import.meta.url), 'utf8')
 
   it('keeps recording through movement after the long press has started', () => {
     const pointerMove = renderer.match(/petStage\.addEventListener\('pointermove',[\s\S]*?\n\}\)/)?.[0]
@@ -29,5 +30,11 @@ describe('hold-to-record pointer coverage', () => {
     expect(finish).toBeDefined()
     expect(finish).toContain('recording.recorder.requestData()')
     expect(finish!.indexOf('const blob = await recording.stopped')).toBeLessThan(finish!.indexOf('recording.stream.getTracks().forEach'))
+  })
+
+  it('keeps Windows recognition results when WAV EOF is reported as an exception', () => {
+    expect(windowsSpeech).toContain('$parts.Count -gt 0')
+    expect(windowsSpeech).toContain('$cause.InnerException')
+    expect(windowsSpeech).toContain('$cause -is [System.InvalidOperationException]')
   })
 })

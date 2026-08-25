@@ -15693,7 +15693,7 @@ window.__ModuleLoader__.load({
           "section",
           { style: styles2.group },
           import_react2.default.createElement("h4", { style: styles2.groupTitle }, c.collection),
-          import_react2.default.createElement("div", { style: styles2.row }, c.treasuresFound, import_react2.default.createElement("output", { style: { ...styles2.output, ...styles2.value } }, `\u{1FA8E} \xD7 ${snapshot2.stats.treasuresFound}`))
+          import_react2.default.createElement("div", { style: styles2.row }, c.treasuresFound, import_react2.default.createElement("output", { style: { ...styles2.output, ...styles2.value } }, `\u{1F381} \xD7 ${snapshot2.stats.treasuresFound}`))
         ),
         soundRemote && import_react2.default.createElement(SoundSettings, { remote: soundRemote, locale, embedded: true }),
         import_react2.default.createElement("div", { style: error51 ? styles2.error : styles2.status, role: "status" }, error51 || status)

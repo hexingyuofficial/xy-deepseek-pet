@@ -1,6 +1,8 @@
 export const VOICE_SAMPLE_RATE = 16_000
 export const MAX_VOICE_SECONDS = 60
-export const MAX_VOICE_WAV_BYTES = VOICE_SAMPLE_RATE * 2 * MAX_VOICE_SECONDS + 44
+export const VOICE_LEADING_SILENCE_SECONDS = 0.3
+export const VOICE_TRAILING_SILENCE_SECONDS = 0.5
+export const MAX_VOICE_WAV_BYTES = VOICE_SAMPLE_RATE * 2 * (MAX_VOICE_SECONDS + VOICE_LEADING_SILENCE_SECONDS + VOICE_TRAILING_SILENCE_SECONDS) + 44
 export const VOICE_CUE_FILES = {
   start: 'recording-start.wav',
   stop: 'recording-stop.wav',
@@ -106,6 +108,19 @@ export function normalizeVoiceAudio(input: Float32Array, targetPeak = 0.7, maxim
   return Float32Array.from(input, (sample) => Math.max(-1, Math.min(1, sample * gain)))
 }
 
+export function padVoiceAudio(
+  input: Float32Array,
+  sampleRate = VOICE_SAMPLE_RATE,
+  leadingSeconds = VOICE_LEADING_SILENCE_SECONDS,
+  trailingSeconds = VOICE_TRAILING_SILENCE_SECONDS,
+): Float32Array {
+  const leadingSamples = Math.max(0, Math.round(sampleRate * leadingSeconds))
+  const trailingSamples = Math.max(0, Math.round(sampleRate * trailingSeconds))
+  const output = new Float32Array(leadingSamples + input.length + trailingSamples)
+  output.set(input, leadingSamples)
+  return output
+}
+
 export function encodePcmWav(samples: Float32Array, sampleRate = VOICE_SAMPLE_RATE): ArrayBuffer {
   if (!Number.isInteger(sampleRate) || sampleRate <= 0) throw new Error('Audio sample rate must be a positive integer.')
   const buffer = new ArrayBuffer(44 + samples.length * 2)
@@ -138,7 +153,8 @@ export async function mediaBlobToVoiceWav(blob: Blob): Promise<ArrayBuffer> {
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer())
     const channels = Array.from({ length: decoded.numberOfChannels }, (_, index) => decoded.getChannelData(index))
-    return encodePcmWav(normalizeVoiceAudio(resampleAudio(downmixAudio(channels), decoded.sampleRate)))
+    const normalized = normalizeVoiceAudio(resampleAudio(downmixAudio(channels), decoded.sampleRate))
+    return encodePcmWav(padVoiceAudio(normalized))
   } finally {
     await context.close()
   }

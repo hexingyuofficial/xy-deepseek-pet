@@ -28,7 +28,16 @@ try {
     $recognizer.SetInputToWaveFile($AudioPath)
     $parts = New-Object System.Collections.Generic.List[string]
     while ($true) {
-      $result = $recognizer.Recognize()
+      try {
+        $result = $recognizer.Recognize()
+      } catch {
+        # Some Windows builds throw after the WAV stream is exhausted instead
+        # of returning null. Keep any text recognized before the clean EOF.
+        $cause = $_.Exception
+        while ($null -ne $cause.InnerException) { $cause = $cause.InnerException }
+        if ($parts.Count -gt 0 -and $cause -is [System.InvalidOperationException]) { break }
+        throw
+      }
       if ($null -eq $result) { break }
       if (-not [string]::IsNullOrWhiteSpace($result.Text)) { $parts.Add($result.Text.Trim()) }
     }
