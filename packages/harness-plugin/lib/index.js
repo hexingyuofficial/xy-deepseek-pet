@@ -4378,7 +4378,7 @@ function registerPetAgentCapabilities(ctx, runtime, settings) {
     parameters: {
       operation: { type: "string", required: true, enum: OPERATIONS, description: OPERATIONS.join(" | ") },
       theme_id: { type: "string", description: "Exact installed theme ID for set_theme." },
-      path: { type: "string", description: "Local .zip path supplied by the user or downloaded after the user explicitly requested a skin for import_theme." },
+      path: { type: "string", description: "Local .zip path supplied by the user or downloaded after the user explicitly requested a skin for import_theme. Native XY themes, Petdex packs, and data-only DSH character-pack repository ZIPs are supported." },
       scale: { type: "number", description: "Pet scale from 0.2 through 2.0 for set_scale." },
       walking_enabled: { type: "boolean", description: "Enable or disable automatic wandering for set_movement." },
       wander_frequency: { type: "number", description: "Approximate 0-100 level from occasional to frequent for set_movement." },
@@ -4798,6 +4798,32 @@ function cleanElectronRuntimeEnv(source = process.env, extra2 = {}) {
   return env;
 }
 
+// src/harness-adapter.ts
+var DeepSeekHarnessAdapter = class {
+  constructor(ctx) {
+    this.ctx = ctx;
+  }
+  roots() {
+    return this.ctx.agents.roots();
+  }
+  getAgent(id) {
+    return this.ctx.agents.get(id);
+  }
+  isRoot(agent) {
+    return this.roots().includes(agent);
+  }
+  apiProxy() {
+    return this.ctx.apiProxy;
+  }
+  bind(events) {
+    this.ctx.on("agent/created", ({ agent }) => events.onAgentCreated(agent));
+    this.ctx.on("agent/disposed", ({ agent }) => events.onAgentDisposed(agent));
+    this.ctx.on("agent/status", ({ agent, status }) => events.onAgentStatus(agent, status));
+    this.ctx.on("session/event", (session, event) => events.onSessionEvent(session, event));
+    this.ctx.on("agent/error", ({ agent }) => events.onAgentError(agent));
+  }
+};
+
 // src/index.ts
 var name = "xy-deepseek-pet";
 var inject = ["agents", "apiProxy", "approval", "commands", "systemPrompt", "tools"];
@@ -4946,10 +4972,11 @@ function desktopResourceRoot(config) {
   return repositoryRootFromDesktopEntry(config.desktopEntry ?? process.env.XY_DEEPSEEK_PET_DESKTOP_ENTRY) ?? installedDesktop()?.resourceRoot;
 }
 var HarnessPetRuntime = class {
-  constructor(ctx, config = {}, settings) {
+  constructor(ctx, config = {}, settings, harness = new DeepSeekHarnessAdapter(ctx)) {
     this.ctx = ctx;
     this.config = config;
     this.settings = settings;
+    this.harness = harness;
     this.logger = ctx.logger("xy-deepseek-pet");
   }
   logger;
@@ -4982,7 +5009,7 @@ var HarnessPetRuntime = class {
   async start() {
     if (this.server || this.stopped) return;
     this.selectLatest();
-    for (const agent of this.ctx.agents.roots()) this.restoreSessionTitle(agent);
+    for (const agent of this.harness.roots()) this.restoreSessionTitle(agent);
     this.server = new WebSocketServer({ host: "127.0.0.1", port: 0, maxPayload: MAX_WIRE_BYTES });
     this.server.on("connection", (socket) => this.accept(socket));
     await new Promise((resolveReady, reject) => {
@@ -5183,7 +5210,7 @@ var HarnessPetRuntime = class {
     this.publishAggregate();
   }
   onSessionEvent(session, event) {
-    const agent = this.ctx.agents.get(session.id);
+    const agent = this.harness.getAgent(session.id);
     if (!agent || !this.isRoot(agent)) return;
     this.touch(agent);
     this.selected = agent;
@@ -5348,7 +5375,7 @@ var HarnessPetRuntime = class {
     this.publish({ type: "agent/running", sessionId, ...turn !== void 0 ? { turn } : {}, time });
   }
   startApiEventMirror() {
-    const apiProxy = this.ctx.apiProxy;
+    const apiProxy = this.harness.apiProxy();
     if (!apiProxy || this.apiEventsTask) return;
     const controller = new AbortController();
     this.apiEventsAbort = controller;
@@ -5368,7 +5395,7 @@ var HarnessPetRuntime = class {
       if (typeof payload.sessionId !== "string" || typeof payload.approvalId !== "string") return;
       const sessionId = payload.sessionId;
       if (this.wasApprovalResolved(sessionId, payload.approvalId)) return;
-      const agent = this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId);
+      const agent = this.harness.roots().find((candidate) => String(candidate.id) === sessionId);
       if (!agent || !this.isRoot(agent)) return;
       const requestId = String(frame.rpcId);
       this.pendingApprovalAnswers.set(requestId, {
@@ -5398,7 +5425,7 @@ var HarnessPetRuntime = class {
       const questions = sanitizeQuestions(payload.questions);
       if (!questions) return;
       const sessionId = payload.sessionId;
-      const agent = this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId);
+      const agent = this.harness.roots().find((candidate) => String(candidate.id) === sessionId);
       if (!agent || !this.isRoot(agent)) return;
       const requestId = String(frame.rpcId);
       this.pendingQuestionAnswers.set(requestId, { requestId, sessionId, rpcId: frame.rpcId, questions });
@@ -5420,7 +5447,7 @@ var HarnessPetRuntime = class {
       return;
     }
     try {
-      const apiProxy = this.ctx.apiProxy;
+      const apiProxy = this.harness.apiProxy();
       if (!apiProxy) throw new Error("official API Proxy is unavailable");
       const answers = message.answers.map((answer) => ({
         id: answer.id,
@@ -5461,7 +5488,7 @@ var HarnessPetRuntime = class {
       return;
     }
     try {
-      const apiProxy = this.ctx.apiProxy;
+      const apiProxy = this.harness.apiProxy();
       if (!apiProxy) throw new Error("official API Proxy is unavailable");
       const receipt = await apiProxy.respond({
         type: "client-response",
@@ -5586,7 +5613,7 @@ var HarnessPetRuntime = class {
     });
   }
   async submitChat(socket, requestId, text, sessionId, images = []) {
-    const agent = sessionId ? this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId) : this.selectLatest();
+    const agent = sessionId ? this.harness.roots().find((candidate) => String(candidate.id) === sessionId) : this.selectLatest();
     if (agent && !this.isRoot(agent)) {
       this.send(socket, { type: "chat-result", requestId, ok: false, error: "The selected session is not eligible." });
       return;
@@ -5597,7 +5624,7 @@ var HarnessPetRuntime = class {
     }
     try {
       if (images.length) {
-        const apiProxy = this.ctx.apiProxy;
+        const apiProxy = this.harness.apiProxy();
         if (!apiProxy) throw new Error("official API Proxy is unavailable");
         const content = [
           ...text.trim() ? [{ type: "text", text: text.trim() }] : [],
@@ -5878,10 +5905,10 @@ var HarnessPetRuntime = class {
     if (title) this.updateSession(String(agent.id), title);
   }
   isRoot(agent) {
-    return this.ctx.agents.roots().includes(agent);
+    return this.harness.isRoot(agent);
   }
   selectLatest() {
-    const roots = this.ctx.agents.roots();
+    const roots = this.harness.roots();
     roots.sort((a, b) => (this.touched.get(String(a.id)) ?? 0) - (this.touched.get(String(b.id)) ?? 0));
     this.selected = roots.at(-1);
     return this.selected;
@@ -5927,14 +5954,11 @@ async function apply(ctx, config = {}) {
   const menuRegistry = new PetMenuRegistry(ctx);
   const settings = new PetSettingsController(desktopResourceRoot(config), menuRegistry);
   await settings.initialize();
-  const runtime = new HarnessPetRuntime(ctx, config, settings);
+  const harness = new DeepSeekHarnessAdapter(ctx);
+  const runtime = new HarnessPetRuntime(ctx, config, settings, harness);
   registerPetAgentCapabilities(ctx, runtime, settings);
   new PetSettingsGateway(ctx, settings, runtime);
-  ctx.on("agent/created", ({ agent }) => runtime.onAgentCreated(agent));
-  ctx.on("agent/disposed", ({ agent }) => runtime.onAgentDisposed(agent));
-  ctx.on("agent/status", ({ agent, status }) => runtime.onAgentStatus(agent, status));
-  ctx.on("session/event", (session, event) => runtime.onSessionEvent(session, event));
-  ctx.on("agent/error", ({ agent }) => runtime.onAgentError(agent));
+  harness.bind(runtime);
   ctx.effect(
     () => ctx.commands.register({
       name: "pet",

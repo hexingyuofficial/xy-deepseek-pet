@@ -38,6 +38,7 @@ import { registerPetAgentCapabilities } from './agent-capabilities.js'
 import { createDesktopLauncher, launcherNodeExecutable, type LauncherIconId } from './desktop-launcher.js'
 import { installFileQuickAction } from './finder-quick-action.js'
 import { cleanElectronRuntimeEnv } from './electron-env.js'
+import { DeepSeekHarnessAdapter, type HarnessAdapter } from './harness-adapter.js'
 
 export const name = 'xy-deepseek-pet'
 export const inject = ['agents', 'apiProxy', 'approval', 'commands', 'systemPrompt', 'tools']
@@ -333,6 +334,7 @@ export class HarnessPetRuntime {
     private readonly ctx: Context,
     private readonly config: Config = {},
     private readonly settings?: PetSettingsController,
+    private readonly harness: HarnessAdapter = new DeepSeekHarnessAdapter(ctx),
   ) {
     this.logger = ctx.logger('xy-deepseek-pet')
   }
@@ -340,7 +342,7 @@ export class HarnessPetRuntime {
   async start(): Promise<void> {
     if (this.server || this.stopped) return
     this.selectLatest()
-    for (const agent of this.ctx.agents.roots()) this.restoreSessionTitle(agent)
+    for (const agent of this.harness.roots()) this.restoreSessionTitle(agent)
     this.server = new WebSocketServer({ host: '127.0.0.1', port: 0, maxPayload: MAX_WIRE_BYTES })
     this.server.on('connection', (socket) => this.accept(socket))
     await new Promise<void>((resolveReady, reject) => {
@@ -548,7 +550,7 @@ export class HarnessPetRuntime {
   }
 
   onSessionEvent(session: Session, event: SessionEvent): void {
-    const agent = this.ctx.agents.get(session.id)
+    const agent = this.harness.getAgent(session.id)
     if (!agent || !this.isRoot(agent)) return
     this.touch(agent)
     this.selected = agent
@@ -721,7 +723,7 @@ export class HarnessPetRuntime {
   }
 
   private startApiEventMirror(): void {
-    const apiProxy = (this.ctx as unknown as { apiProxy?: HarnessApiProxy }).apiProxy
+    const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
     if (!apiProxy || this.apiEventsTask) return
     const controller = new AbortController()
     this.apiEventsAbort = controller
@@ -743,7 +745,7 @@ export class HarnessPetRuntime {
       if (typeof payload.sessionId !== 'string' || typeof payload.approvalId !== 'string') return
       const sessionId = payload.sessionId
       if (this.wasApprovalResolved(sessionId, payload.approvalId)) return
-      const agent = this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId)
+      const agent = this.harness.roots().find((candidate) => String(candidate.id) === sessionId)
       if (!agent || !this.isRoot(agent)) return
       const requestId = String(frame.rpcId)
       this.pendingApprovalAnswers.set(requestId, {
@@ -773,7 +775,7 @@ export class HarnessPetRuntime {
       const questions = sanitizeQuestions(payload.questions)
       if (!questions) return
       const sessionId = payload.sessionId
-      const agent = this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId)
+      const agent = this.harness.roots().find((candidate) => String(candidate.id) === sessionId)
       if (!agent || !this.isRoot(agent)) return
       const requestId = String(frame.rpcId)
       this.pendingQuestionAnswers.set(requestId, { requestId, sessionId, rpcId: frame.rpcId, questions })
@@ -800,7 +802,7 @@ export class HarnessPetRuntime {
       return
     }
     try {
-      const apiProxy = (this.ctx as unknown as { apiProxy?: HarnessApiProxy }).apiProxy
+      const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
       if (!apiProxy) throw new Error('official API Proxy is unavailable')
       const answers = message.answers.map((answer) => ({
         id: answer.id,
@@ -846,7 +848,7 @@ export class HarnessPetRuntime {
       return
     }
     try {
-      const apiProxy = (this.ctx as unknown as { apiProxy?: HarnessApiProxy }).apiProxy
+      const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
       if (!apiProxy) throw new Error('official API Proxy is unavailable')
       const receipt = await apiProxy.respond({
         type: 'client-response',
@@ -986,7 +988,7 @@ export class HarnessPetRuntime {
 
   private async submitChat(socket: WebSocket, requestId: string, text: string, sessionId?: string, images: PetChatImage[] = []): Promise<void> {
     const agent = sessionId
-      ? this.ctx.agents.roots().find((candidate) => String(candidate.id) === sessionId)
+      ? this.harness.roots().find((candidate) => String(candidate.id) === sessionId)
       : this.selectLatest()
     if (agent && !this.isRoot(agent)) {
       this.send(socket, { type: 'chat-result', requestId, ok: false, error: 'The selected session is not eligible.' })
@@ -998,7 +1000,7 @@ export class HarnessPetRuntime {
     }
     try {
       if (images.length) {
-        const apiProxy = (this.ctx as unknown as { apiProxy?: HarnessApiProxy }).apiProxy
+        const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
         if (!apiProxy) throw new Error('official API Proxy is unavailable')
         const content: Array<{ type: 'text'; text: string } | PetChatImage> = [
           ...(text.trim() ? [{ type: 'text' as const, text: text.trim() }] : []),
@@ -1333,11 +1335,11 @@ export class HarnessPetRuntime {
   }
 
   private isRoot(agent: Agent): boolean {
-    return this.ctx.agents.roots().includes(agent)
+    return this.harness.isRoot(agent)
   }
 
   private selectLatest(): Agent | undefined {
-    const roots = this.ctx.agents.roots()
+    const roots = this.harness.roots()
     roots.sort((a, b) => (this.touched.get(String(a.id)) ?? 0) - (this.touched.get(String(b.id)) ?? 0))
     this.selected = roots.at(-1)
     return this.selected
@@ -1384,14 +1386,11 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const menuRegistry = new PetMenuRegistry(ctx)
   const settings = new PetSettingsController(desktopResourceRoot(config), menuRegistry)
   await settings.initialize()
-  const runtime = new HarnessPetRuntime(ctx, config, settings)
+  const harness = new DeepSeekHarnessAdapter(ctx)
+  const runtime = new HarnessPetRuntime(ctx, config, settings, harness)
   registerPetAgentCapabilities(ctx, runtime, settings)
   new PetSettingsGateway(ctx, settings, runtime)
-  ctx.on('agent/created', ({ agent }) => runtime.onAgentCreated(agent))
-  ctx.on('agent/disposed', ({ agent }) => runtime.onAgentDisposed(agent))
-  ctx.on('agent/status', ({ agent, status }) => runtime.onAgentStatus(agent, status))
-  ctx.on('session/event', (session, event) => runtime.onSessionEvent(session, event))
-  ctx.on('agent/error', ({ agent }) => runtime.onAgentError(agent))
+  harness.bind(runtime)
   ctx.effect(
     () =>
       ctx.commands.register({

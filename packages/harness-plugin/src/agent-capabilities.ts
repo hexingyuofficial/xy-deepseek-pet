@@ -35,7 +35,7 @@ export function registerPetAgentCapabilities(
     parameters: {
       operation: { type: 'string', required: true, enum: OPERATIONS, description: OPERATIONS.join(' | ') },
       theme_id: { type: 'string', description: 'Exact installed theme ID for set_theme.' },
-      path: { type: 'string', description: 'Local .zip path supplied by the user or downloaded after the user explicitly requested a skin for import_theme.' },
+      path: { type: 'string', description: 'Local .zip path supplied by the user or downloaded after the user explicitly requested a skin for import_theme. Native XY themes, Petdex packs, and data-only DSH character-pack repository ZIPs are supported.' },
       scale: { type: 'number', description: 'Pet scale from 0.2 through 2.0 for set_scale.' },
       walking_enabled: { type: 'boolean', description: 'Enable or disable automatic wandering for set_movement.' },
       wander_frequency: { type: 'number', description: 'Approximate 0-100 level from occasional to frequent for set_movement.' },

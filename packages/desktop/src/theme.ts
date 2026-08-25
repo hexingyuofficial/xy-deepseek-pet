@@ -68,8 +68,22 @@ export interface ThemeSummary {
 const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024
 const MAX_UNCOMPRESSED_BYTES = 60 * 1024 * 1024
 const MAX_FILES = 64
+const MAX_DSH_CHARACTER_ARCHIVE_FILES = 512
 const ALLOWED_IMPORT_EXTENSIONS = new Set(['.json', '.png', '.webp', '.avif'])
 const ALLOWED_IMPORT_METADATA = new Set(['README', 'README.md', 'LICENSE', 'LICENSE.md', 'provenance.json'])
+const DSH_CHARACTER_MANIFEST_SUFFIX = 'assets/manifest.json'
+const DSH_CHARACTER_STATE_MAP = {
+  idle: ['idle'],
+  sleep: ['sleep'],
+  walk: ['walk', 'idle'],
+  thinking: ['think', 'working', 'idle'],
+  working: ['working', 'think', 'idle'],
+  complete: ['celebrate', 'joy', 'idle'],
+  error: ['error', 'disappointed', 'idle'],
+  offline: ['disappointed', 'sleep', 'idle'],
+  needsInput: ['wait'],
+  tap: ['joy'],
+} as const
 const PETDEX_ROWS = {
   idle: 0,
   walk: 1,
@@ -110,6 +124,31 @@ function sanitizeId(value: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 56)
   return id || 'imported-pet'
+}
+
+function boundedText(value: unknown, maximumLength: number): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, maximumLength) : undefined
+}
+
+function objectValue(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
+
+function jsonObject(bytes: Uint8Array | undefined, errorMessage: string): Record<string, unknown> | undefined {
+  if (!bytes) return undefined
+  try {
+    return objectValue(JSON.parse(Buffer.from(bytes).toString('utf8')))
+  } catch {
+    throw new Error(errorMessage)
+  }
+}
+
+function pngDimensions(bytes: Uint8Array): { width: number; height: number } | undefined {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  if (bytes.length < 24 || signature.some((byte, index) => bytes[index] !== byte)) return undefined
+  if (Buffer.from(bytes.subarray(12, 16)).toString('ascii') !== 'IHDR') return undefined
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  return { width: view.getUint32(16), height: view.getUint32(20) }
 }
 
 function allAnimations(manifest: ThemeManifest): ThemeAnimation[] {
@@ -354,29 +393,156 @@ export class ThemeManager {
     return this.loadDirectory(target)
   }
 
+  private async extractDshCharacterArchive(
+    output: string,
+    entries: Record<string, Uint8Array>,
+    manifestName: string,
+  ): Promise<void> {
+    const assetsPrefix = manifestName.slice(0, -'manifest.json'.length)
+    const manifest = jsonObject(entries[manifestName], 'Unsupported DSH character manifest')
+    const characters = objectValue(manifest?.characters)
+    const characterId = typeof manifest?.default === 'string'
+      ? manifest.default
+      : Object.keys(characters ?? {})[0] ?? ''
+    if (!characters || !/^[a-z0-9][a-z0-9._-]*$/i.test(characterId)) throw new Error('Unsupported DSH character manifest')
+    const character = objectValue(characters[characterId])
+    const states = objectValue(character?.states)
+    const displayName = boundedText(character?.name, 80) ?? characterId.slice(0, 80)
+    if (!character || !states) throw new Error('Unsupported DSH character manifest')
+
+    const packageJsonName = Object.keys(entries)
+      .filter((name) => name.endsWith('package.json') && manifestName.startsWith(name.slice(0, -'package.json'.length)))
+      .sort((left, right) => right.length - left.length)[0]
+    const packagePrefix = packageJsonName?.slice(0, -'package.json'.length) ?? assetsPrefix
+    const packageJson = jsonObject(packageJsonName ? entries[packageJsonName] : undefined, 'Invalid package metadata')
+    const packageName = boundedText(packageJson?.name, 120) ?? 'dsh-character'
+    const packageVersion = typeof packageJson?.version === 'string' && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageJson.version)
+      ? packageJson.version
+      : '1.0.0'
+    const license = boundedText(packageJson?.license, 80) ?? 'Unknown - local use only'
+    const credit = boundedText(character.credit, 120)
+    const packageId = sanitizeId(packageName)
+    const safeCharacterId = sanitizeId(characterId)
+    const id = packageId === safeCharacterId ? packageId : sanitizeId(`${packageId}-${safeCharacterId}`)
+    const animations: Record<string, ThemeAnimation> = {}
+    let canvasSize: number | undefined
+    await mkdir(join(output, 'sprites'), { recursive: true })
+
+    for (const [targetState, sourceStates] of Object.entries(DSH_CHARACTER_STATE_MAP)) {
+      const sourceState = sourceStates.find((candidate) => objectValue(states[candidate]))
+      if (!sourceState) continue
+      const state = objectValue(states[sourceState])
+      const sheet = typeof state?.sheet === 'string' ? state.sheet : ''
+      const frames = state?.frames
+      const fps = state?.fps
+      const playback = state?.playback
+      assertSafeRelativePath(sheet)
+      if (extname(sheet).toLowerCase() !== '.png'
+        || !Number.isInteger(frames) || (frames as number) < 1 || (frames as number) > 600
+        || typeof fps !== 'number' || !Number.isFinite(fps) || fps <= 0 || fps > 60
+        || !['loop', 'pingpong', 'once', 'blink'].includes(String(playback))) {
+        throw new Error(`Unsupported DSH character state: ${sourceState}`)
+      }
+      const sourceName = `${assetsPrefix}characters/${characterId}/${sheet}`
+      const bytes = entries[sourceName]
+      const dimensions = bytes ? pngDimensions(bytes) : undefined
+      const frameCount = frames as number
+      if (!bytes || !dimensions || dimensions.width % frameCount !== 0 || dimensions.width / frameCount !== dimensions.height) {
+        throw new Error(`Invalid DSH character sprite sheet: ${sourceState}`)
+      }
+      if (canvasSize !== undefined && canvasSize !== dimensions.height) {
+        throw new Error('DSH character sprite sheets must use one frame size')
+      }
+      canvasSize = dimensions.height
+      const outputName = `sprites/${targetState}.png`
+      await writeFile(join(output, outputName), bytes)
+      animations[targetState] = {
+        kind: 'sheet',
+        file: outputName,
+        frameWidth: dimensions.height,
+        frameHeight: dimensions.height,
+        frameCount,
+        columns: frameCount,
+        fps,
+        loop: !['complete', 'error', 'tap'].includes(targetState) && playback !== 'once',
+      }
+    }
+
+    if (!canvasSize) throw new Error('DSH character package contains no usable sprite sheets')
+    const converted: ThemeManifest = {
+      schemaVersion: 1,
+      id,
+      name: displayName,
+      version: packageVersion,
+      license,
+      ...(credit ? { author: credit } : {}),
+      walkBaseFacing: 'left',
+      canvas: { width: canvasSize, height: canvasSize },
+      animations,
+    }
+    await writeFile(join(output, 'theme.json'), `${JSON.stringify(converted, null, 2)}\n`)
+    await writeFile(join(output, 'provenance.json'), `${JSON.stringify({
+      sourceFormat: 'DSH character manifest',
+      sourcePackage: packageName,
+      sourceVersion: packageVersion,
+      characterId,
+      displayName,
+      credit: credit ?? null,
+      license: license === 'Unknown - local use only' ? null : license,
+      importedAt: new Date().toISOString(),
+      notice: 'Importer support does not grant redistribution rights.',
+    }, null, 2)}\n`)
+
+    const licenseName = [`${packagePrefix}LICENSE`, `${packagePrefix}LICENSE.md`].find((name) => entries[name])
+    if (licenseName) await writeFile(join(output, basename(licenseName)), entries[licenseName]!)
+    const readmeName = [`${packagePrefix}README.zh.md`, `${packagePrefix}README.md`, `${packagePrefix}README`].find((name) => entries[name])
+    if (readmeName) await writeFile(join(output, 'README.md'), entries[readmeName]!)
+  }
+
   private async extractZip(zipPath: string): Promise<string> {
     const output = await mkdtemp(join(tmpdir(), 'harness-pet-import-'))
-    const entries = unzipSync(new Uint8Array(await readFile(zipPath)))
-    const names = Object.keys(entries)
-    if (names.length > MAX_FILES) throw new Error(`Archive exceeds the ${MAX_FILES}-file limit`)
-    let total = 0
-    for (const [name, data] of Object.entries(entries)) {
-      if (name.endsWith('/')) continue
-      const normalized = name.replace(/\/$/, '')
-      if (!normalized) continue
-      assertSafeRelativePath(normalized)
-      const extension = extname(normalized).toLowerCase()
-      if (!ALLOWED_IMPORT_EXTENSIONS.has(extension) && !ALLOWED_IMPORT_METADATA.has(basename(normalized))) {
-        throw new Error(`Unsupported archive entry: ${name}`)
+    try {
+      const entries = unzipSync(new Uint8Array(await readFile(zipPath)))
+      const names = Object.keys(entries)
+      let total = 0
+      for (const [name, data] of Object.entries(entries)) {
+        if (name.endsWith('/')) continue
+        const normalized = name.replace(/\/$/, '')
+        if (!normalized) continue
+        assertSafeRelativePath(normalized)
+        total += data.byteLength
+        if (total > MAX_UNCOMPRESSED_BYTES) throw new Error('Archive exceeds the 60 MB expanded limit')
       }
-      total += data.byteLength
-      if (total > MAX_UNCOMPRESSED_BYTES) throw new Error('Archive exceeds the 60 MB expanded limit')
-      const destination = resolve(output, normalized)
-      if (!isInside(output, destination)) throw new Error(`Archive entry escapes extraction root: ${name}`)
-      await mkdir(dirname(destination), { recursive: true })
-      await writeFile(destination, data)
+
+      const characterManifests = names.filter((name) => name.endsWith(DSH_CHARACTER_MANIFEST_SUFFIX))
+      if (characterManifests.length > 0) {
+        if (characterManifests.length !== 1) throw new Error('Archive contains multiple DSH character manifests')
+        if (names.length > MAX_DSH_CHARACTER_ARCHIVE_FILES) {
+          throw new Error(`DSH character archive exceeds the ${MAX_DSH_CHARACTER_ARCHIVE_FILES}-file limit`)
+        }
+        await this.extractDshCharacterArchive(output, entries, characterManifests[0]!)
+        return output
+      }
+
+      if (names.length > MAX_FILES) throw new Error(`Archive exceeds the ${MAX_FILES}-file limit`)
+      for (const [name, data] of Object.entries(entries)) {
+        if (name.endsWith('/')) continue
+        const normalized = name.replace(/\/$/, '')
+        if (!normalized) continue
+        const extension = extname(normalized).toLowerCase()
+        if (!ALLOWED_IMPORT_EXTENSIONS.has(extension) && !ALLOWED_IMPORT_METADATA.has(basename(normalized))) {
+          throw new Error(`Unsupported archive entry: ${name}`)
+        }
+        const destination = resolve(output, normalized)
+        if (!isInside(output, destination)) throw new Error(`Archive entry escapes extraction root: ${name}`)
+        await mkdir(dirname(destination), { recursive: true })
+        await writeFile(destination, data)
+      }
+      return output
+    } catch (error) {
+      await rm(output, { recursive: true, force: true })
+      throw error
     }
-    return output
   }
 
   private async findPackageRoot(directory: string): Promise<string> {

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "package:test": "node scripts/create-test-bundle.mjs",
     "verify": "pnpm verify:repository && pnpm verify:theme",
+    "verify:harness-compat": "node scripts/verify-harness-compat.mjs",
     "preview:readme": "node scripts/preview-readme.mjs",
     "verify:repository": "node scripts/verify-repository.mjs",
     "verify:theme": "node scripts/validate-theme.mjs themes/whale-default/theme.json"

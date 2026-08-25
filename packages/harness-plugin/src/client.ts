@@ -48,7 +48,7 @@ const copy = {
     tinyStep: '小步', easyStep: '随意', bigStep: '大步', slow: '慢悠悠', lively: '积极', speedy: '飞快', lowResistance: '滑得远', balancedResistance: '适中', highResistance: '停得快',
     menu: '右键菜单', menuHint: '关闭桌宠始终保留，插件动作也可在这里开关。', openClient: '打开 Harness', chat: '回复最近消息', settings: '打开设置',
     launcher: '桌面快捷方式', launcherHint: '创建一个同时打开 Harness、网页和桌宠的桌面入口', launcherName: '名称', launcherIcon: '图标', calm: '卡通鲸鱼', customIcon: '选择自定义 PNG', customIconHint: '点击或拖入 PNG', createLauncher: '创建到桌面', createdLauncher: '已创建', finderAction: 'Finder 快速操作', finderActionHint: '安装后，选中文件并点击 Finder 右键菜单“快速操作 > 发送到小鲸鱼”，即可召唤鲸鱼并把路径填入最近会话', explorerAction: '资源管理器发送到', explorerActionHint: '安装后，选中文件并从右键菜单“发送到 > 发送到小鲸鱼”，即可召唤鲸鱼并把路径填入最近会话', installFinderAction: '安装到右键菜单', installedFinderAction: '已安装到右键菜单',
-    import: '导入宠物包', importHint: '拖入或选择 ZIP 宠物包，兼容本项目主题与 Petdex 格式', browse: '选择 ZIP', importing: '正在导入…', saved: '已保存', loading: '加载中…',
+    import: '导入宠物包', importHint: '拖入或选择 ZIP 宠物包，兼容原生主题、Petdex 与 DSH 角色资源包', browse: '选择 ZIP', importing: '正在导入…', saved: '已保存', loading: '加载中…',
   },
   en: {
     title: 'Desktop pet', open: 'Open pet', close: 'Close pet', appearance: 'Appearance', interaction: 'Interaction', behaviorDisplay: 'Behavior & display', shortcutsStartup: 'Shortcuts & startup', collection: 'Collection', theme: 'Pet theme', themeColor: 'Accent color', resetThemeColor: 'Reset', size: 'Pet size', treasuresFound: 'Treasure chests found',
@@ -59,7 +59,7 @@ const copy = {
     tinyStep: 'Short', easyStep: 'Casual', bigStep: 'Long', slow: 'Leisurely', lively: 'Lively', speedy: 'Speedy', lowResistance: 'Glides farther', balancedResistance: 'Balanced', highResistance: 'Stops sooner',
     menu: 'Right-click menu', menuHint: 'Quit pet is always available. Plugin actions can also be toggled here.', openClient: 'Open Harness', chat: 'Reply to latest', settings: 'Open settings',
     launcher: 'Desktop shortcut', launcherHint: 'Create a desktop entry that opens Harness, the web client, and the pet', launcherName: 'Name', launcherIcon: 'Icon', calm: 'Cartoon whale', customIcon: 'Choose custom PNG', customIconHint: 'Click or drop PNG', createLauncher: 'Create on desktop', createdLauncher: 'Created', finderAction: 'Finder Quick Action', finderActionHint: 'After installing, select files and choose “Quick Actions > Send to Little Whale” in Finder to summon the pet and prefill their paths', explorerAction: 'File Explorer Send to', explorerActionHint: 'After installing, select files and choose “Send to > Send to Little Whale” to summon the pet and prefill their paths', installFinderAction: 'Add to context menu', installedFinderAction: 'Added to context menu',
-    import: 'Import pet pack', importHint: 'Drop or choose a ZIP pet pack; native themes and Petdex are supported', browse: 'Choose ZIP', importing: 'Importing…', saved: 'Saved', loading: 'Loading…',
+    import: 'Import pet pack', importHint: 'Drop or choose a ZIP pet pack; native, Petdex, and DSH character packs are supported', browse: 'Choose ZIP', importing: 'Importing…', saved: 'Saved', loading: 'Loading…',
   },
 } as const
 
