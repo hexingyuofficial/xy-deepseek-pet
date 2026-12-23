@@ -80,7 +80,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   ctx.on('session/event', (session, event) => {
     if (controller.config.rootSessionsOnly) {
       const agent = ctx.agents.get(session.id)
-      if (!agent || !ctx.agents.roots().includes(agent)) {
+      if (!agent || !(ctx.agents.list?.() ?? []).filter((candidate) => {
+        const header = (candidate as any).session?.header
+        return header?.origin === undefined && header?.parentSession === undefined
+      }).includes(agent)) {
         if (event.type === 'turn/end') soundDiagnostic(`completion ignored reason=non-root turn=${event.data.turn} outcome=${event.data.reason.kind}`)
         return
       }

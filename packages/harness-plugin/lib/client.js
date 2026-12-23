@@ -15717,14 +15717,9 @@ window.__ModuleLoader__.load({
           trigger?.click();
         } else {
           const dialog = document.querySelector('[role="dialog"]');
-          const petTab = dialog?.querySelector('[role="tab"][id$="-tab-xy-deepseek-pet"]');
-          if (petTab) {
-            if (petTab.getAttribute("aria-selected") !== "true") petTab.click();
-          } else {
-            const pluginsLabels = /* @__PURE__ */ new Set(["\u63D2\u4EF6", "Plugins"]);
-            const pluginsSection = [...dialog?.querySelectorAll("nav button") ?? []].find((button) => pluginsLabels.has(button.textContent?.trim() ?? ""));
-            if (pluginsSection?.getAttribute("aria-current") !== "true") pluginsSection?.click();
-          }
+          const sectionLabels = /* @__PURE__ */ new Set(["\u684C\u9762\u5BA0\u7269", "Desktop pet"]);
+          const petSection = [...dialog?.querySelectorAll("nav button") ?? []].find((button) => sectionLabels.has(button.textContent?.trim() ?? ""));
+          if (petSection?.getAttribute("aria-current") !== "true") petSection?.click();
         }
         if (attempts >= 100) window.clearInterval(timer);
       }, 50);
@@ -15739,7 +15734,7 @@ window.__ModuleLoader__.load({
       const unmountRemote = await ctx.remote.$mount(remote_default);
       const settingsFiber = ctx.inject(["remote.xyPet"], (scope) => {
         const remote = scope.remote.xyPet;
-        scope.slots.inject("settings.plugins.tab", () => scope.slots.register({ name: "settings.plugins.tab", id: "xy-deepseek-pet", order: 100, label: useChinese() ? "\u684C\u9762\u5BA0\u7269" : "Desktop pet" }, () => import_react2.default.createElement(PetSettingsView, { remote })));
+        scope.slots.inject("settings.section", () => scope.slots.register({ name: "settings.section", id: "xy-deepseek-pet", order: 100, label: useChinese() ? "\u684C\u9762\u5BA0\u7269" : "Desktop pet" }, () => import_react2.default.createElement(PetSettingsView, { remote })));
       });
       const soundsFiber = ctx.inject(["remote.xySounds"], (scope) => {
         soundsRemote = scope.remote.xySounds;

@@ -10,7 +10,7 @@ XY DeepSeek Pet 0.1.1 publishes three packages from one pnpm workspace:
 
 ## Harness package contract
 
-The release is verified against DeepSeek Harness `0.1.0-rc.6` and `@deepseek-ai/cordis@4.0.1`. Both user-facing plugins export `apply(ctx)`, declare their injected Harness services, and carry a `dsh.bundle` patch plus a prebuilt `dsh.client` entry.
+The release is verified against DeepSeek Harness `0.3.0-rc.4` and `@deepseek-ai/cordis@4.2.1`. Both user-facing plugins export `apply(ctx)`, declare their injected Harness services, and carry a `dsh.bundle` patch plus a prebuilt `dsh.client` entry.
 
 ```sh
 dsh plugin --profile web add xy-deepseek-pet

@@ -27,7 +27,7 @@ export function registerPetAgentCapabilities(
   ctx.systemPrompt.section({
     name: 'tool:xy-deepseek-pet',
     order: 145,
-    text: 'XY DeepSeek Pet is installed. It provides a desktop pet, replaceable theme/skin artwork, 20%-200% scaling, playful movement, system voice dictation on macOS and Windows, a configurable global shortcut that summons the pet to the pointer, a Desktop pet tab under Harness Settings > Plugins, and an optional desktop shortcut with a replaceable PNG icon. Use xy_pet when the user asks to inspect, open, resize, import, change, summon, or tune the pet/skin/voice input, or explicitly asks to create the desktop shortcut. Movement levels are approximate 0-100 fun levels. Voice input uses the operating system recognizer and never sends audio through the Harness bridge. When the user asks you to find or download a pet skin, you may download a licensed theme ZIP to a local path, report its source and license, then pass that local ZIP to xy_pet import_theme; never execute theme code or bypass validation. Pet appearance belongs to themes; shortcut artwork is configured separately. Optional notification sounds are managed by xy_pet_sounds only when that tool is available. Never request or reveal bridge credentials.',
+    text: 'XY DeepSeek Pet is installed. It provides a desktop pet, replaceable theme/skin artwork, 20%-200% scaling, playful movement, system voice dictation on macOS and Windows, a configurable global shortcut that summons the pet to the pointer, a Desktop pet section under Harness Settings, and an optional desktop shortcut with a replaceable PNG icon. Use xy_pet when the user asks to inspect, open, resize, import, change, summon, or tune the pet/skin/voice input, or explicitly asks to create the desktop shortcut. Movement levels are approximate 0-100 fun levels. Voice input uses the operating system recognizer and never sends audio through the Harness bridge. When the user asks you to find or download a pet skin, you may download a licensed theme ZIP to a local path, report its source and license, then pass that local ZIP to xy_pet import_theme; never execute theme code or bypass validation. Pet appearance belongs to themes; shortcut artwork is configured separately. Optional notification sounds are managed by xy_pet_sounds only when that tool is available. Never request or reveal bridge credentials.',
   })
   ctx.tools.register(defineTool({
     name: 'xy_pet',
@@ -95,7 +95,7 @@ export function registerPetAgentCapabilities(
         message = 'XY DeepSeek Pet is open.'
       } else if (args.operation === 'open_settings') {
         runtime.openSettings()
-        message = 'Harness Settings > Plugins is open at the Desktop pet tab.'
+        message = 'Harness Settings is open at the Desktop pet section.'
       } else if (args.operation === 'set_theme') {
         if (!args.theme_id) throw new Error('theme_id is required for set_theme')
         await settings.activateTheme(args.theme_id)

@@ -1,6 +1,6 @@
 # Cordis integration
 
-Facts in this note were verified against DeepSeek Harness `0.1.0-rc.6`, repository commit `47f943859bef60e4160492346772ded9b24f765a`, and `@deepseek-ai/cordis@4.0.1` on 2026-08-15.
+Facts in this note were verified against DeepSeek Harness `0.3.0-rc.4`, repository commit `47f943859bef60e4160492346772ded9b24f765a`, and `@deepseek-ai/cordis@4.2.1` on 2026-08-15.
 
 ## Two similarly named systems
 
@@ -19,7 +19,7 @@ The Settings **Plugins** inventory is the Loader view. In the inspected baseline
 
 Cordis is Harness's service and lifecycle framework. A normal plugin exports `apply(ctx)`, optionally declares `inject`, and registers listeners and other resources through reversible Cordis effects. XY DeepSeek Pet needs that lifecycle to:
 
-- observe `agent/status`, `session/event`, `assistant/chunk`, `turn/start`, `turn/end`, step, approval, and error signals;
+- observe `agent/status`, `session/event`, `agent/assistant-stream`, `turn/start`, `turn/end`, step, approval, user-question, and error signals;
 - select the latest eligible Agent and call its ordinary `Agent.followup()` path;
 - launch or focus one desktop companion process;
 - own a loopback-only authenticated bridge and close it when the plugin unloads;
@@ -45,8 +45,9 @@ The npm package is both a Cordis Host plugin and a Harness Web client bundle:
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-api-remotes",
-        "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-ui-sidebar"
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
   }
@@ -69,7 +70,7 @@ dsh --profile web --dump-config
 
 ## Configuration surfaces
 
-After installation and restart, the pet contributes a real open/close action through `sidebar.footer.action` and its settings page through `settings.plugins.tab`. The Typert Remote namespace `xyPet` validates and persists settings, imports bounded ZIPs, creates the optional desktop shortcut, and starts or stops the companion. The transparent desktop window has no duplicate settings dialog.
+After installation and restart, the pet contributes a real open/close action through `sidebar.footer.action` and its settings page through `settings.section`. The Typert Remote namespace `xyPet` validates and persists settings, imports bounded ZIPs, creates the optional desktop shortcut, and starts or stops the companion. The transparent desktop window has no duplicate settings dialog.
 
 `xy-deepseek-sounds` contributes a final collapsed sound section. When the pet is installed it renders inside the pet group; a sound-only installation receives one standalone General-settings item. The native right-click menu stays limited to frequent commands.
 

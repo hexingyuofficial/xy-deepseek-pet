@@ -492,798 +492,7 @@ var PetMenuRegistry = class extends Service {
   }
 };
 
-// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.1.0-rc.6_f8724372086ccc1457fc84e7becee2e0/node_modules/@deepseek-ai/dsh-tools/lib/index.js
-import { Service as Service2 } from "@deepseek-ai/cordis";
-
-// ../../node_modules/.pnpm/@deepseek-ai+cosmokit@1.8.2/node_modules/@deepseek-ai/cosmokit/lib/index.js
-function isNullable(value) {
-  return value === null || value === void 0;
-}
-function isPlainObject(data) {
-  return data && typeof data === "object" && !Array.isArray(data);
-}
-function filterKeys(object, filter) {
-  return Object.fromEntries(Object.entries(object).filter(([key, value]) => filter(key, value)));
-}
-function mapValues(object, transform) {
-  return Object.fromEntries(Object.entries(object).map(([key, value]) => [key, transform(value, key)]));
-}
-function pick(source, keys, forced) {
-  if (!keys) return { ...source };
-  const result2 = {};
-  for (const key of keys) if (forced || source[key] !== void 0) result2[key] = source[key];
-  return result2;
-}
-function is(type, value) {
-  if (arguments.length === 1) return (value2) => is(type, value2);
-  return type in globalThis && value instanceof globalThis[type] || Object.prototype.toString.call(value).slice(8, -1) === type;
-}
-function isArrayBufferLike(value) {
-  return is("ArrayBuffer", value) || is("SharedArrayBuffer", value);
-}
-function isArrayBufferSource(value) {
-  return isArrayBufferLike(value) || ArrayBuffer.isView(value);
-}
-var Binary;
-(function(Binary2) {
-  Binary2.is = isArrayBufferLike;
-  Binary2.isSource = isArrayBufferSource;
-  function fromSource(source) {
-    if (ArrayBuffer.isView(source)) return source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
-    else return source;
-  }
-  Binary2.fromSource = fromSource;
-  function toBase64(source) {
-    source = fromSource(source);
-    if (typeof Buffer !== "undefined") return Buffer.from(source).toString("base64");
-    let binary = "";
-    const bytes = new Uint8Array(source);
-    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
-  }
-  Binary2.toBase64 = toBase64;
-  function fromBase64(source) {
-    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source, "base64"));
-    return Uint8Array.from(atob(source), (c) => c.charCodeAt(0));
-  }
-  Binary2.fromBase64 = fromBase64;
-  function toHex(source) {
-    source = fromSource(source);
-    if (typeof Buffer !== "undefined") return Buffer.from(source).toString("hex");
-    return Array.from(new Uint8Array(source), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  }
-  Binary2.toHex = toHex;
-  function fromHex(source) {
-    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source, "hex"));
-    const hex = source.length % 2 === 0 ? source : source.slice(0, source.length - 1);
-    const buffer = [];
-    for (let i = 0; i < hex.length; i += 2) buffer.push(parseInt(`${hex[i]}${hex[i + 1]}`, 16));
-    return Uint8Array.from(buffer).buffer;
-  }
-  Binary2.fromHex = fromHex;
-})(Binary || (Binary = {}));
-var base64ToArrayBuffer = Binary.fromBase64;
-var arrayBufferToBase64 = Binary.toBase64;
-var hexToArrayBuffer = Binary.fromHex;
-var arrayBufferToHex = Binary.toHex;
-function clone(source, refs = /* @__PURE__ */ new Map()) {
-  if (!source || typeof source !== "object") return source;
-  if (is("Date", source)) return new Date(source.valueOf());
-  if (is("RegExp", source)) return new RegExp(source.source, source.flags);
-  if (isArrayBufferLike(source)) return source.slice(0);
-  if (ArrayBuffer.isView(source)) return source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
-  const cached = refs.get(source);
-  if (cached) return cached;
-  if (Array.isArray(source)) {
-    const result3 = [];
-    refs.set(source, result3);
-    source.forEach((value, index) => {
-      result3[index] = Reflect.apply(clone, null, [value, refs]);
-    });
-    return result3;
-  }
-  const result2 = Object.create(Object.getPrototypeOf(source));
-  refs.set(source, result2);
-  for (const key of Reflect.ownKeys(source)) {
-    const descriptor = { ...Reflect.getOwnPropertyDescriptor(source, key) };
-    if ("value" in descriptor) descriptor.value = Reflect.apply(clone, null, [descriptor.value, refs]);
-    Reflect.defineProperty(result2, key, descriptor);
-  }
-  return result2;
-}
-function deepEqual(a, b, strict) {
-  if (a === b) return true;
-  if (!strict && isNullable(a) && isNullable(b)) return true;
-  if (typeof a !== typeof b) return false;
-  if (typeof a !== "object") return false;
-  if (!a || !b) return false;
-  function check(test, then) {
-    return test(a) ? test(b) ? then(a, b) : false : test(b) ? false : void 0;
-  }
-  return check(Array.isArray, (a2, b2) => a2.length === b2.length && a2.every((item, index) => deepEqual(item, b2[index]))) ?? check(is("Date"), (a2, b2) => a2.valueOf() === b2.valueOf()) ?? check(is("RegExp"), (a2, b2) => a2.source === b2.source && a2.flags === b2.flags) ?? check(isArrayBufferLike, (a2, b2) => {
-    if (a2.byteLength !== b2.byteLength) return false;
-    const viewA = new Uint8Array(a2);
-    const viewB = new Uint8Array(b2);
-    for (let i = 0; i < viewA.length; i++) if (viewA[i] !== viewB[i]) return false;
-    return true;
-  }) ?? Object.keys({
-    ...a,
-    ...b
-  }).every((key) => deepEqual(a[key], b[key], strict));
-}
-var Time;
-(function(Time2) {
-  Time2.millisecond = 1;
-  Time2.second = 1e3;
-  Time2.minute = Time2.second * 60;
-  Time2.hour = Time2.minute * 60;
-  Time2.day = Time2.hour * 24;
-  Time2.week = Time2.day * 7;
-  let timezoneOffset = (/* @__PURE__ */ new Date()).getTimezoneOffset();
-  function setTimezoneOffset(offset) {
-    timezoneOffset = offset;
-  }
-  Time2.setTimezoneOffset = setTimezoneOffset;
-  function getTimezoneOffset() {
-    return timezoneOffset;
-  }
-  Time2.getTimezoneOffset = getTimezoneOffset;
-  function getDateNumber(date2 = /* @__PURE__ */ new Date(), offset) {
-    if (typeof date2 === "number") date2 = new Date(date2);
-    if (offset === void 0) offset = timezoneOffset;
-    return Math.floor((date2.valueOf() / Time2.minute - offset) / 1440);
-  }
-  Time2.getDateNumber = getDateNumber;
-  function fromDateNumber(value, offset) {
-    const date2 = new Date(value * Time2.day);
-    if (offset === void 0) offset = timezoneOffset;
-    return new Date(+date2 + offset * Time2.minute);
-  }
-  Time2.fromDateNumber = fromDateNumber;
-  const numeric = /\d+(?:\.\d+)?/.source;
-  const timeRegExp = new RegExp(`^${[
-    "w(?:eek(?:s)?)?",
-    "d(?:ay(?:s)?)?",
-    "h(?:our(?:s)?)?",
-    "m(?:in(?:ute)?(?:s)?)?",
-    "s(?:ec(?:ond)?(?:s)?)?"
-  ].map((unit) => `(${numeric}${unit})?`).join("")}$`);
-  function parseTime(source) {
-    const capture = timeRegExp.exec(source);
-    if (!capture) return 0;
-    return (parseFloat(capture[1]) * Time2.week || 0) + (parseFloat(capture[2]) * Time2.day || 0) + (parseFloat(capture[3]) * Time2.hour || 0) + (parseFloat(capture[4]) * Time2.minute || 0) + (parseFloat(capture[5]) * Time2.second || 0);
-  }
-  Time2.parseTime = parseTime;
-  function parseDate(date2) {
-    const parsed = parseTime(date2);
-    if (parsed) date2 = Date.now() + parsed;
-    else if (/^\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) date2 = `${(/* @__PURE__ */ new Date()).toLocaleDateString()}-${date2}`;
-    else if (/^\d{1,2}-\d{1,2}-\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) date2 = `${(/* @__PURE__ */ new Date()).getFullYear()}-${date2}`;
-    return date2 ? new Date(date2) : /* @__PURE__ */ new Date();
-  }
-  Time2.parseDate = parseDate;
-  function format(ms) {
-    const abs = Math.abs(ms);
-    if (abs >= Time2.day - Time2.hour / 2) return Math.round(ms / Time2.day) + "d";
-    else if (abs >= Time2.hour - Time2.minute / 2) return Math.round(ms / Time2.hour) + "h";
-    else if (abs >= Time2.minute - Time2.second / 2) return Math.round(ms / Time2.minute) + "m";
-    else if (abs >= Time2.second) return Math.round(ms / Time2.second) + "s";
-    return ms + "ms";
-  }
-  Time2.format = format;
-  function toDigits(source, length = 2) {
-    return source.toString().padStart(length, "0");
-  }
-  Time2.toDigits = toDigits;
-  function template(template2, time = /* @__PURE__ */ new Date()) {
-    return template2.replace("yyyy", time.getFullYear().toString()).replace("yy", time.getFullYear().toString().slice(2)).replace("MM", toDigits(time.getMonth() + 1)).replace("dd", toDigits(time.getDate())).replace("hh", toDigits(time.getHours())).replace("mm", toDigits(time.getMinutes())).replace("ss", toDigits(time.getSeconds())).replace("SSS", toDigits(time.getMilliseconds(), 3));
-  }
-  Time2.template = template;
-})(Time || (Time = {}));
-
-// ../../node_modules/.pnpm/@deepseek-ai+schemastery@3.18.1/node_modules/@deepseek-ai/schemastery/lib/index.mjs
-var kSchema = Symbol.for("schemastery");
-var kValidationError = Symbol.for("ValidationError");
-globalThis.__schemastery_index__ ??= 0;
-globalThis.__schemastery_refs__ = void 0;
-var ValidationError = class extends TypeError {
-  options;
-  name = "ValidationError";
-  constructor(message, options) {
-    let prefix = "$";
-    for (const segment of options.path || []) if (typeof segment === "string") prefix += "." + segment;
-    else if (typeof segment === "number") prefix += "[" + segment + "]";
-    else if (typeof segment === "symbol") prefix += `[Symbol(${segment.toString()})]`;
-    if (prefix.startsWith(".")) prefix = prefix.slice(1);
-    super((prefix === "$" ? "" : `${prefix} `) + message);
-    this.options = options;
-  }
-  static is(error) {
-    return !!error?.[kValidationError];
-  }
-};
-Object.defineProperty(ValidationError.prototype, kValidationError, { value: true });
-var Schema = function(options) {
-  const schema = function(data, options2 = {}) {
-    return Schema.resolve(data, schema, options2)[0];
-  };
-  if (options.refs) {
-    const refs = mapValues(options.refs, (options2) => new Schema(options2));
-    const getRef = (uid) => refs[uid];
-    for (const key in refs) {
-      const options2 = refs[key];
-      options2.sKey = getRef(options2.sKey);
-      options2.inner = getRef(options2.inner);
-      options2.list = options2.list && options2.list.map(getRef);
-      options2.dict = options2.dict && mapValues(options2.dict, getRef);
-    }
-    return refs[options.uid];
-  }
-  Object.assign(schema, options);
-  if (typeof schema.callback === "string") try {
-    schema.callback = new Function("return " + schema.callback)();
-  } catch {
-  }
-  Object.defineProperty(schema, "uid", { value: globalThis.__schemastery_index__++ });
-  Object.setPrototypeOf(schema, Schema.prototype);
-  schema.meta ||= {};
-  schema.toString = schema.toString.bind(schema);
-  return schema;
-};
-Schema.prototype = Object.create(Function.prototype);
-Schema.prototype[kSchema] = true;
-Object.defineProperty(Schema.prototype, "~standard", { get() {
-  return {
-    version: 1,
-    vendor: "schemastery",
-    validate: (value) => {
-      try {
-        return { value: Schema.resolve(value, this, {})[0] };
-      } catch (error) {
-        if (ValidationError.is(error)) return { issues: [{
-          message: error.message,
-          path: error.options.path
-        }] };
-        throw error;
-      }
-    }
-  };
-} });
-Schema.ValidationError = ValidationError;
-Schema.prototype.toJSON = function toJSON() {
-  if (globalThis.__schemastery_refs__) {
-    globalThis.__schemastery_refs__[this.uid] ??= JSON.parse(JSON.stringify({ ...this }));
-    return this.uid;
-  }
-  globalThis.__schemastery_refs__ = { [this.uid]: { ...this } };
-  globalThis.__schemastery_refs__[this.uid] = JSON.parse(JSON.stringify({ ...this }));
-  const result2 = {
-    uid: this.uid,
-    refs: globalThis.__schemastery_refs__
-  };
-  globalThis.__schemastery_refs__ = void 0;
-  return result2;
-};
-Schema.prototype.set = function set(key, value) {
-  this.dict[key] = value;
-  return this;
-};
-Schema.prototype.push = function push(value) {
-  this.list.push(value);
-  return this;
-};
-function mergeDesc(original, messages) {
-  const result2 = typeof original === "string" ? { "": original } : { ...original };
-  for (const locale in messages) {
-    const value = messages[locale];
-    if (value?.$description || value?.$desc) result2[locale] = value.$description || value.$desc;
-    else if (typeof value === "string") result2[locale] = value;
-  }
-  return result2;
-}
-function getInner(value) {
-  return value?.$value ?? value?.$inner;
-}
-function extractKeys(data) {
-  return filterKeys(data ?? {}, (key) => !key.startsWith("$"));
-}
-Schema.prototype.i18n = function i18n(messages) {
-  const schema = Schema(this);
-  const desc = mergeDesc(schema.meta.description, messages);
-  if (Object.keys(desc).length) schema.meta.description = desc;
-  if (schema.dict) schema.dict = mapValues(schema.dict, (inner, key) => {
-    return inner.i18n(mapValues(messages, (data) => getInner(data)?.[key] ?? data?.[key]));
-  });
-  if (schema.list) schema.list = schema.list.map((inner, index) => {
-    return inner.i18n(mapValues(messages, (data = {}) => {
-      if (Array.isArray(getInner(data))) return getInner(data)[index];
-      if (Array.isArray(data)) return data[index];
-      return extractKeys(data);
-    }));
-  });
-  if (schema.inner) schema.inner = schema.inner.i18n(mapValues(messages, (data) => {
-    if (getInner(data)) return getInner(data);
-    return extractKeys(data);
-  }));
-  if (schema.sKey) schema.sKey = schema.sKey.i18n(mapValues(messages, (data) => data?.$key));
-  return schema;
-};
-Schema.prototype.extra = function extra(key, value) {
-  const schema = Schema(this);
-  schema.meta = {
-    ...schema.meta,
-    [key]: value
-  };
-  return schema;
-};
-for (const key of [
-  "required",
-  "disabled",
-  "collapse",
-  "hidden",
-  "loose"
-]) Object.assign(Schema.prototype, { [key](value = true) {
-  const schema = Schema(this);
-  schema.meta = {
-    ...schema.meta,
-    [key]: value
-  };
-  return schema;
-} });
-Schema.prototype.deprecated = function deprecated() {
-  const schema = Schema(this);
-  schema.meta.badges ||= [];
-  schema.meta.badges.push({
-    text: "deprecated",
-    type: "danger"
-  });
-  return schema;
-};
-Schema.prototype.experimental = function experimental() {
-  const schema = Schema(this);
-  schema.meta.badges ||= [];
-  schema.meta.badges.push({
-    text: "experimental",
-    type: "warning"
-  });
-  return schema;
-};
-Schema.prototype.pattern = function pattern(regexp) {
-  const schema = Schema(this);
-  const pattern2 = pick(regexp, ["source", "flags"]);
-  schema.meta = {
-    ...schema.meta,
-    pattern: pattern2
-  };
-  return schema;
-};
-Schema.prototype.simplify = function simplify(value) {
-  if (deepEqual(value, this.meta.default, this.type === "dict")) return null;
-  if (isNullable(value)) return value;
-  if (this.type === "object" || this.type === "dict") {
-    const result2 = {};
-    for (const key in value) {
-      const item = (this.type === "object" ? this.dict[key] : this.inner)?.simplify(value[key]);
-      if (this.type === "dict" || !isNullable(item)) result2[key] = item;
-    }
-    if (deepEqual(result2, this.meta.default, this.type === "dict")) return null;
-    return result2;
-  } else if (this.type === "array" || this.type === "tuple") {
-    const result2 = [];
-    value.forEach((value2, index) => {
-      const schema = this.type === "array" ? this.inner : this.list[index];
-      const item = schema ? schema.simplify(value2) : value2;
-      result2.push(item);
-    });
-    return result2;
-  } else if (this.type === "intersect") {
-    const result2 = {};
-    for (const item of this.list) Object.assign(result2, item.simplify(value));
-    return result2;
-  } else if (this.type === "union") for (const schema of this.list) try {
-    Schema.resolve(value, schema, {});
-    return schema.simplify(value);
-  } catch {
-  }
-  return value;
-};
-Schema.prototype.toString = function toString(inline) {
-  return formatters[this.type]?.(this, inline) ?? `Schema<${this.type}>`;
-};
-Schema.prototype.role = function role(role, extra2) {
-  const schema = Schema(this);
-  schema.meta = {
-    ...schema.meta,
-    role,
-    extra: extra2
-  };
-  return schema;
-};
-for (const key of [
-  "default",
-  "link",
-  "comment",
-  "description",
-  "max",
-  "min",
-  "step"
-]) Object.assign(Schema.prototype, { [key](value) {
-  const schema = Schema(this);
-  schema.meta = {
-    ...schema.meta,
-    [key]: value
-  };
-  return schema;
-} });
-var resolvers = {};
-Schema.extend = function extend(type, resolve5) {
-  resolvers[type] = resolve5;
-};
-Schema.resolve = function resolve2(data, schema, options = {}, strict = false) {
-  if (!schema) return [data];
-  if (options.ignore?.(data, schema)) return [data];
-  if (isNullable(data) && schema.type !== "lazy") {
-    if (schema.meta.required) throw new ValidationError(`missing required value`, options);
-    let current = schema;
-    let fallback = schema.meta.default;
-    while (current?.type === "intersect" && isNullable(fallback)) {
-      current = current.list[0];
-      fallback = current?.meta.default;
-    }
-    if (isNullable(fallback)) return [data];
-    data = clone(fallback);
-  }
-  const callback = resolvers[schema.type];
-  if (!callback) throw new ValidationError(`unsupported type "${schema.type}"`, options);
-  try {
-    return callback(data, schema, options, strict);
-  } catch (error) {
-    if (!schema.meta.loose) throw error;
-    return [schema.meta.default];
-  }
-};
-Schema.from = function from(source) {
-  if (isNullable(source)) return Schema.any();
-  else if ([
-    "string",
-    "number",
-    "boolean"
-  ].includes(typeof source)) return Schema.const(source).required();
-  else if (source[kSchema]) return source;
-  else if (typeof source === "function") switch (source) {
-    case String:
-      return Schema.string().required();
-    case Number:
-      return Schema.number().required();
-    case Boolean:
-      return Schema.boolean().required();
-    case Function:
-      return Schema.function().required();
-    default:
-      return Schema.is(source).required();
-  }
-  else throw new TypeError(`cannot infer schema from ${source}`);
-};
-Schema.lazy = function lazy(builder) {
-  const toJSON2 = () => {
-    if (!schema.inner[kSchema]) {
-      schema.inner = schema.builder();
-      schema.inner.meta = {
-        ...schema.meta,
-        ...schema.inner.meta
-      };
-    }
-    return schema.inner.toJSON();
-  };
-  const schema = new Schema({
-    type: "lazy",
-    builder,
-    inner: { toJSON: toJSON2 }
-  });
-  return schema;
-};
-Schema.natural = function natural() {
-  return Schema.number().step(1).min(0);
-};
-Schema.percent = function percent() {
-  return Schema.number().step(0.01).min(0).max(1).role("slider");
-};
-Schema.date = function date() {
-  return Schema.union([Schema.is(Date), Schema.transform(Schema.string().role("datetime"), (value, options) => {
-    const date2 = new Date(value);
-    if (isNaN(+date2)) throw new ValidationError(`invalid date "${value}"`, options);
-    return date2;
-  }, true)]);
-};
-Schema.regExp = function regExp(flag = "") {
-  return Schema.union([Schema.is(RegExp), Schema.transform(Schema.string().role("regexp", { flag }), (value, options) => {
-    try {
-      return new RegExp(value, flag);
-    } catch (e) {
-      throw new ValidationError(e.message, options);
-    }
-  }, true)]);
-};
-Schema.arrayBuffer = function arrayBuffer(encoding) {
-  return Schema.union([
-    Schema.is(ArrayBuffer),
-    Schema.is(SharedArrayBuffer),
-    Schema.transform(Schema.any(), (value, options) => {
-      if (Binary.isSource(value)) return Binary.fromSource(value);
-      throw new ValidationError(`expected ArrayBufferSource but got ${value}`, options);
-    }, true),
-    ...encoding ? [Schema.transform(Schema.string(), (value, options) => {
-      try {
-        return encoding === "base64" ? Binary.fromBase64(value) : Binary.fromHex(value);
-      } catch (e) {
-        throw new ValidationError(e.message, options);
-      }
-    }, true)] : []
-  ]);
-};
-Schema.extend("lazy", (data, schema, options, strict) => {
-  if (!schema.inner[kSchema]) {
-    schema.inner = schema.builder();
-    schema.inner.meta = {
-      ...schema.meta,
-      ...schema.inner.meta
-    };
-  }
-  return Schema.resolve(data, schema.inner, options, strict);
-});
-Schema.extend("any", (data) => {
-  return [data];
-});
-Schema.extend("never", (data, _, options) => {
-  throw new ValidationError(`expected nullable but got ${data}`, options);
-});
-Schema.extend("const", (data, { value }, options) => {
-  if (deepEqual(data, value)) return [value];
-  throw new ValidationError(`expected ${value} but got ${data}`, options);
-});
-function checkWithinRange(data, meta, description, options, skipMin = false) {
-  const { max = Infinity, min = -Infinity } = meta;
-  if (data > max) throw new ValidationError(`expected ${description} <= ${max} but got ${data}`, options);
-  if (data < min && !skipMin) throw new ValidationError(`expected ${description} >= ${min} but got ${data}`, options);
-}
-Schema.extend("string", (data, { meta }, options) => {
-  if (typeof data !== "string") throw new ValidationError(`expected string but got ${data}`, options);
-  if (meta.pattern) {
-    const regexp = new RegExp(meta.pattern.source, meta.pattern.flags);
-    if (!regexp.test(data)) throw new ValidationError(`expect string to match regexp ${regexp}`, options);
-  }
-  checkWithinRange(data.length, meta, "string length", options);
-  return [data];
-});
-function decimalShift(data, digits) {
-  const str = data.toString();
-  if (str.includes("e")) return data * Math.pow(10, digits);
-  const index = str.indexOf(".");
-  if (index === -1) return data * Math.pow(10, digits);
-  const frac = str.slice(index + 1);
-  const integer = str.slice(0, index);
-  if (frac.length <= digits) return +(integer + frac.padEnd(digits, "0"));
-  return +(integer + frac.slice(0, digits) + "." + frac.slice(digits));
-}
-function isMultipleOf(data, min, step) {
-  step = Math.abs(step);
-  if (!/^\d+\.\d+$/.test(step.toString())) return (data - min) % step === 0;
-  const index = step.toString().indexOf(".");
-  const digits = step.toString().slice(index + 1).length;
-  return Math.abs(decimalShift(data, digits) - decimalShift(min, digits)) % decimalShift(step, digits) === 0;
-}
-Schema.extend("number", (data, { meta }, options) => {
-  if (typeof data !== "number") throw new ValidationError(`expected number but got ${data}`, options);
-  checkWithinRange(data, meta, "number", options);
-  const { step } = meta;
-  if (step && !isMultipleOf(data, meta.min ?? 0, step)) throw new ValidationError(`expected number multiple of ${step} but got ${data}`, options);
-  return [data];
-});
-Schema.extend("boolean", (data, _, options) => {
-  if (typeof data === "boolean") return [data];
-  throw new ValidationError(`expected boolean but got ${data}`, options);
-});
-Schema.extend("bitset", (data, { bits, meta }, options) => {
-  let value = 0, keys = [];
-  if (typeof data === "number") {
-    value = data;
-    for (const key in bits) if (data & bits[key]) keys.push(key);
-  } else if (Array.isArray(data)) {
-    keys = data;
-    for (const key of keys) {
-      if (typeof key !== "string") throw new ValidationError(`expected string but got ${key}`, options);
-      if (key in bits) value |= bits[key];
-    }
-  } else throw new ValidationError(`expected number or array but got ${data}`, options);
-  if (value === meta.default) return [value];
-  return [value, keys];
-});
-Schema.extend("function", (data, _, options) => {
-  if (typeof data === "function") return [data];
-  throw new ValidationError(`expected function but got ${data}`, options);
-});
-Schema.extend("is", (data, { constructor }, options) => {
-  if (typeof constructor === "function") {
-    if (data instanceof constructor) return [data];
-    throw new ValidationError(`expected ${constructor.name} but got ${data}`, options);
-  } else {
-    if (isNullable(data)) throw new ValidationError(`expected ${constructor} but got ${data}`, options);
-    let prototype = Object.getPrototypeOf(data);
-    while (prototype) {
-      if (prototype.constructor?.name === constructor) return [data];
-      prototype = Object.getPrototypeOf(prototype);
-    }
-    throw new ValidationError(`expected ${constructor} but got ${data}`, options);
-  }
-});
-function property(data, key, schema, options) {
-  try {
-    const [value, adapted] = Schema.resolve(data[key], schema, {
-      ...options,
-      path: [...options.path || [], key]
-    });
-    if (adapted !== void 0) data[key] = adapted;
-    return value;
-  } catch (e) {
-    if (!options?.autofix) throw e;
-    delete data[key];
-    return schema.meta.default;
-  }
-}
-Schema.extend("array", (data, { inner, meta }, options) => {
-  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
-  checkWithinRange(data.length, meta, "array length", options, !isNullable(inner.meta.default));
-  return [data.map((_, index) => property(data, index, inner, options))];
-});
-Schema.extend("dict", (data, { inner, sKey }, options, strict) => {
-  if (!isPlainObject(data)) throw new ValidationError(`expected object but got ${data}`, options);
-  const result2 = {};
-  for (const key in data) {
-    let rKey;
-    try {
-      rKey = Schema.resolve(key, sKey, options)[0];
-    } catch (error) {
-      if (strict) continue;
-      throw error;
-    }
-    result2[rKey] = property(data, key, inner, options);
-    data[rKey] = data[key];
-    if (key !== rKey) delete data[key];
-  }
-  return [result2];
-});
-Schema.extend("tuple", (data, { list }, options, strict) => {
-  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
-  const result2 = list.map((inner, index) => property(data, index, inner, options));
-  if (strict) return [result2];
-  result2.push(...data.slice(list.length));
-  return [result2];
-});
-function merge(result2, data) {
-  for (const key in data) {
-    if (key in result2) continue;
-    result2[key] = data[key];
-  }
-}
-Schema.extend("object", (data, { dict }, options, strict) => {
-  if (!isPlainObject(data)) throw new ValidationError(`expected object but got ${data}`, options);
-  const result2 = {};
-  for (const key in dict) {
-    const value = property(data, key, dict[key], options);
-    if (!isNullable(value) || key in data) result2[key] = value;
-  }
-  if (!strict) merge(result2, data);
-  return [result2];
-});
-Schema.extend("union", (data, { list, toString: toString2 }, options, strict) => {
-  const messages = [];
-  for (const inner of list) try {
-    return Schema.resolve(data, inner, options, strict);
-  } catch (error) {
-    messages.push(error);
-  }
-  throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
-});
-Schema.extend("intersect", (data, { list, toString: toString2 }, options, strict) => {
-  if (!list.length) return [data];
-  let result2;
-  for (const inner of list) {
-    const value = Schema.resolve(data, inner, options, true)[0];
-    if (isNullable(value)) continue;
-    if (isNullable(result2)) result2 = value;
-    else if (typeof result2 !== typeof value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
-    else if (typeof value === "object") merge(result2 ??= {}, value);
-    else if (result2 !== value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
-  }
-  if (!strict && isPlainObject(data)) merge(result2, data);
-  return [result2];
-});
-Schema.extend("transform", (data, { inner, callback, preserve }, options) => {
-  const [result2, adapted = data] = Schema.resolve(data, inner, options, true);
-  if (preserve) return [callback(result2)];
-  else return [callback(result2), callback(adapted)];
-});
-var formatters = {};
-function defineMethod(name2, keys, format) {
-  formatters[name2] = format;
-  Object.assign(Schema, { [name2](...args) {
-    const schema = new Schema({ type: name2 });
-    keys.forEach((key, index) => {
-      switch (key) {
-        case "sKey":
-          schema.sKey = args[index] ?? Schema.string();
-          break;
-        case "inner":
-          schema.inner = Schema.from(args[index]);
-          break;
-        case "list":
-          schema.list = args[index].map(Schema.from);
-          break;
-        case "dict":
-          schema.dict = mapValues(args[index], Schema.from);
-          break;
-        case "bits":
-          schema.bits = {};
-          for (const key2 in args[index]) {
-            if (typeof args[index][key2] !== "number") continue;
-            schema.bits[key2] = args[index][key2];
-          }
-          break;
-        case "callback": {
-          const callback = schema.callback = args[index];
-          callback["toJSON"] ||= () => callback.toString();
-          break;
-        }
-        case "constructor": {
-          const constructor = schema.constructor = args[index];
-          if (typeof constructor === "function") constructor["toJSON"] ||= () => constructor["name"];
-          break;
-        }
-        default:
-          schema[key] = args[index];
-      }
-    });
-    if (name2 === "object" || name2 === "dict") schema.meta.default = {};
-    else if (name2 === "array" || name2 === "tuple") schema.meta.default = [];
-    else if (name2 === "bitset") schema.meta.default = 0;
-    return schema;
-  } });
-}
-defineMethod("is", ["constructor"], ({ constructor }) => {
-  if (typeof constructor === "function") return constructor.name;
-  else return constructor;
-});
-defineMethod("any", [], () => "any");
-defineMethod("never", [], () => "never");
-defineMethod("const", ["value"], ({ value }) => typeof value === "string" ? JSON.stringify(value) : value);
-defineMethod("string", [], () => "string");
-defineMethod("number", [], () => "number");
-defineMethod("boolean", [], () => "boolean");
-defineMethod("bitset", ["bits"], () => "bitset");
-defineMethod("function", [], () => "function");
-defineMethod("array", ["inner"], ({ inner }) => `${inner.toString(true)}[]`);
-defineMethod("dict", ["inner", "sKey"], ({ inner, sKey }) => `{ [key: ${sKey.toString()}]: ${inner.toString()} }`);
-defineMethod("tuple", ["list"], ({ list }) => `[${list.map((inner) => inner.toString()).join(", ")}]`);
-defineMethod("object", ["dict"], ({ dict }) => {
-  if (Object.keys(dict).length === 0) return "{}";
-  return `{ ${Object.entries(dict).map(([key, inner]) => {
-    return `${key}${inner.meta.required ? "" : "?"}: ${inner.toString()}`;
-  }).join(", ")} }`;
-});
-defineMethod("union", ["list"], ({ list }, inline) => {
-  const result2 = list.map(({ toString: format }) => format()).join(" | ");
-  return inline ? `(${result2})` : result2;
-});
-defineMethod("intersect", ["list"], ({ list }) => {
-  return `${list.map((inner) => inner.toString(true)).join(" & ")}`;
-});
-defineMethod("transform", [
-  "inner",
-  "callback",
-  "preserve"
-], ({ inner }, isInner) => inner.toString(isInner));
-
-// ../../node_modules/.pnpm/@deepseek-ai+dsh-scope@0.1.0-rc.6_@deepseek-ai+cordis@4.0.1_@deepseek-ai+dsh-invariants_6f3351786c779449c277f079a737f571/node_modules/@deepseek-ai/dsh-scope/lib/index.js
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-scope@0.1.0-rc.6_@deepseek-ai+cordis@4.2.1_@deepseek-ai+dsh-invariants_b0e2fd61bb42ea1b44be2fc21bfd465e/node_modules/@deepseek-ai/dsh-scope/lib/index.js
 import { Context } from "@deepseek-ai/cordis";
 var NamedEntries = class {
   duplicateError;
@@ -1500,9 +709,826 @@ function scopeTarget(base, key) {
   return carrier;
 }
 
-// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.1.0-rc.6_f8724372086ccc1457fc84e7becee2e0/node_modules/@deepseek-ai/dsh-tools/lib/index.js
-import { CallId, HarnessError, assertNever, deepFreeze } from "@deepseek-ai/dsh-llm";
-import { isJsonValue, snapshotJsonValue } from "@deepseek-ai/dsh-session";
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.3.0-rc.4_b8a041d0a9a8edd41f3c232aa289eade/node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
+import { HarnessError, createToolResultMessage } from "@deepseek-ai/dsh-llm";
+
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-util-values@0.3.0-rc.4_@deepseek-ai+cordis@4.2.1/node_modules/@deepseek-ai/dsh-util-values/lib/index.js
+var SIMPLE_ESCAPES = {
+  '"': '"',
+  "\\": "\\",
+  "/": "/",
+  b: "\b",
+  f: "\f",
+  n: "\n",
+  r: "\r",
+  t: "	"
+};
+var CONTENT_ESCAPE = /[\\\u0000-\u001f]/u;
+function isWhitespace(c) {
+  return c === " " || c === "\n" || c === "\r" || c === "	";
+}
+function isHex(c) {
+  return c >= "0" && c <= "9" || c >= "a" && c <= "f" || c >= "A" && c <= "F";
+}
+var PartialArguments = class PartialArguments2 {
+  /** The view of a call with no arguments available. */
+  static EMPTY = PartialArguments2.fromObject({});
+  /**
+  * View finished argument text without scanning it until a reader asks.
+  * @param text - the complete argument JSON text.
+  * @returns a sealed view.
+  */
+  static fromText(text) {
+    const view = new PartialArguments2();
+    view.append(text);
+    view.sealed = true;
+    return view;
+  }
+  /**
+  * View an already parsed argument payload, such as a PTC dispatch object.
+  * @param value - the parsed argument value.
+  * @returns a sealed view; a non-object payload has no fields.
+  */
+  static fromObject(value) {
+    const view = new PartialArguments2();
+    view.object = typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+    view.sealed = true;
+    return view;
+  }
+  /**
+  * The source: text so far or a parsed object, plus whether it can still grow.
+  * These are the only enumerable fields, so two views over the same source
+  * compare equal structurally however far each has been read.
+  */
+  chunks = [];
+  object;
+  sealed = false;
+  #ends = [];
+  #size = 0;
+  #consumed = 0;
+  #mode = "root";
+  #escape = false;
+  #keyStart = 0;
+  #keyEscaped = false;
+  #key = "";
+  #current = null;
+  #nestedEnds = [];
+  #nestedInString = false;
+  #invalidAt;
+  #invalidValue = false;
+  #entries = /* @__PURE__ */ new Map();
+  #order = [];
+  #reads = /* @__PURE__ */ new Map();
+  /** Whether this view rejects further appends; does not scan text or register reads. */
+  get isSealed() {
+    return this.sealed;
+  }
+  /** Whether indexing or a content read found invalid JSON; unread value contents are not validated. */
+  get invalid() {
+    this.scan();
+    return this.#mode === "invalid" || this.#invalidValue;
+  }
+  /**
+  * Retain streamed argument text without scanning or comparing observed answers.
+  * @param fragment - the text following every fragment appended before.
+  */
+  append(fragment) {
+    if (this.sealed) throw new Error("PartialArguments: cannot append to a sealed view");
+    if (fragment.length === 0) return;
+    this.chunks.push(fragment);
+    this.#size += fragment.length;
+    this.#ends.push(this.#size);
+  }
+  /**
+  * Reconcile a streamed prefix with authoritative complete text without joining the fragments.
+  * @param text - the final argument text, which replaces missing or conflicting deltas.
+  * @returns this view sealed with its caches retained when every character matches; otherwise a new sealed view.
+  */
+  settle(text) {
+    if (this.object !== void 0 || text.length !== this.#size) return PartialArguments2.fromText(text);
+    let offset = 0;
+    for (const chunk of this.chunks) {
+      if (!text.startsWith(chunk, offset)) return PartialArguments2.fromText(text);
+      offset += chunk.length;
+    }
+    this.chunks = text.length === 0 ? [] : [text];
+    this.#ends = text.length === 0 ? [] : [text.length];
+    this.sealed = true;
+    return this;
+  }
+  /**
+  * Compare observed answers and advance their publication baseline. Unread views remain unscanned.
+  * @returns whether any observed answer changed since its first read or the preceding refresh.
+  */
+  refresh() {
+    if (this.#reads.size === 0) return false;
+    this.scan();
+    let changed = false;
+    let completions = false;
+    for (const read of this.#reads.values()) {
+      if (read.completion) {
+        completions = true;
+        continue;
+      }
+      changed = this.refreshRead(read) || changed;
+    }
+    if (completions) {
+      for (const read of this.#reads.values()) if (read.completion) changed = this.refreshRead(read) || changed;
+    }
+    if (this.sealed) this.#reads.clear();
+    return changed;
+  }
+  refreshRead(read) {
+    const now = read.answer();
+    if (Object.is(now, read.last)) return false;
+    read.last = now;
+    return true;
+  }
+  /**
+  * Check whether no further fields can arrive.
+  * @returns whether the outer object closed, indexing failed, or the view is sealed; unread values are not validated.
+  */
+  closed() {
+    return this.remember("closed", "", () => this.closedNow());
+  }
+  /**
+  * List discovered fields in first-appearance order.
+  * @returns top-level keys seen so far, in first-appearance order.
+  */
+  keys() {
+    return this.remember("keys", "", () => this.keysNow(), (keys) => keys.length);
+  }
+  /**
+  * Check whether a top-level field has appeared.
+  * @param key - argument name.
+  * @returns whether the field has appeared (a string opened or another value began).
+  */
+  has(key) {
+    return this.remember("has", key, () => this.hasNow(key));
+  }
+  /**
+  * Check whether a field's closing delimiter has arrived, without validating its contents.
+  * @param key - argument name.
+  * @returns whether its delimiter arrived and no content reader has reported an error for this value.
+  */
+  complete(key) {
+    return this.remember("complete", key, () => this.completeNow(key));
+  }
+  /**
+  * Read string length without materializing its text.
+  * @param key - argument name.
+  * @param options - change granularity for a streaming string.
+  * @returns decoded UTF-16 length of the string field so far; undefined when absent or not a string.
+  */
+  stringLength(key, options) {
+    const step = Math.max(1, Math.floor(options?.step ?? 1));
+    const offset = options?.offset ?? 0;
+    return this.remember(`length:${step}:${offset}`, key, () => this.lengthNow(key), (length) => length === void 0 ? void 0 : Math.ceil((length + offset) / step));
+  }
+  /**
+  * Check a string against a decoded UTF-16 length limit without materializing it.
+  * @param key - argument name.
+  * @param maxLength - decoded UTF-16 limit, floored to at least zero.
+  * @returns whether the string is longer than the limit; false when absent or not a string.
+  */
+  stringExceeds(key, maxLength) {
+    const limit = Math.max(0, Math.floor(maxLength));
+    return this.remember(`exceeds:${limit}`, key, () => (this.lengthNow(key, limit + 1) ?? 0) > limit);
+  }
+  /**
+  * Read a decoded string, including a streaming prefix.
+  * @param key - argument name.
+  * @returns the string field's decoded text so far; undefined when absent or not a string.
+  */
+  text(key) {
+    return this.remember("text", key, () => this.textNow(key));
+  }
+  /**
+  * Read at most the first decoded UTF-16 units of a string.
+  * @param key - argument name.
+  * @param maxLength - maximum decoded UTF-16 length, floored to at least one.
+  * @returns the bounded string prefix; undefined when absent or not a string.
+  */
+  textPrefix(key, maxLength) {
+    const limit = Math.max(1, Math.floor(maxLength));
+    return this.remember(`prefix:${limit}`, key, () => this.textPrefixNow(key, limit));
+  }
+  /**
+  * Read a completed non-string argument.
+  * @param key - argument name.
+  * @returns the parsed non-string value once it closed; undefined while open, absent, or a string.
+  */
+  value(key) {
+    return this.remember("value", key, () => this.valueNow(key));
+  }
+  /** Answer a question and, on a streaming view, remember it for change detection. */
+  remember(kind, key, read, comparison) {
+    this.scan();
+    const result2 = read();
+    if (!this.sealed) {
+      const id = `${kind}/${key}`;
+      if (!this.#reads.has(id)) this.#reads.set(id, {
+        completion: kind === "complete",
+        answer: comparison === void 0 ? read : () => comparison(read()),
+        last: comparison === void 0 ? result2 : comparison(result2)
+      });
+    }
+    return result2;
+  }
+  closedNow() {
+    return this.sealed || this.#mode === "closed" || this.#mode === "invalid";
+  }
+  keysNow() {
+    return this.object === void 0 ? this.#order : Object.keys(this.object);
+  }
+  hasNow(key) {
+    return this.object === void 0 ? this.#entries.has(key) : Object.hasOwn(this.object, key);
+  }
+  completeNow(key) {
+    if (this.object !== void 0) return Object.hasOwn(this.object, key);
+    const entry = this.#entries.get(key);
+    return entry !== void 0 && entry.end >= 0 && (entry.kind === "string" ? entry.invalidAt === void 0 : !entry.invalid);
+  }
+  lengthNow(key, limit = Number.POSITIVE_INFINITY) {
+    if (this.object !== void 0) {
+      const field = Object.hasOwn(this.object, key) ? this.object[key] : void 0;
+      return typeof field === "string" ? field.length : void 0;
+    }
+    const entry = this.#entries.get(key);
+    if (entry?.kind !== "string") return void 0;
+    if (entry.text !== void 0 && entry.text.at === entry.end) return entry.text.length;
+    const read = entry.length ??= {
+      at: entry.start,
+      length: 0,
+      text: ""
+    };
+    this.readString(entry, read, limit, false);
+    return read.length;
+  }
+  textNow(key) {
+    if (this.object !== void 0) {
+      const field = Object.hasOwn(this.object, key) ? this.object[key] : void 0;
+      return typeof field === "string" ? field : void 0;
+    }
+    const entry = this.#entries.get(key);
+    if (entry?.kind !== "string") return void 0;
+    if (entry.text === void 0 && entry.end >= 0 && entry.needsDecoding && entry.invalidAt === void 0) {
+      let text;
+      try {
+        text = JSON.parse(`"${this.slice(entry.start, entry.end)}"`);
+      } catch (_error) {
+      }
+      if (text !== void 0) entry.text = {
+        at: entry.end,
+        length: text.length,
+        text
+      };
+    }
+    const read = entry.text ??= {
+      at: entry.start,
+      length: 0,
+      text: ""
+    };
+    this.readString(entry, read, Number.POSITIVE_INFINITY, true);
+    return read.text;
+  }
+  textPrefixNow(key, maxLength) {
+    if (this.object !== void 0) {
+      const field = Object.hasOwn(this.object, key) ? this.object[key] : void 0;
+      return typeof field === "string" ? field.slice(0, maxLength) : void 0;
+    }
+    const entry = this.#entries.get(key);
+    if (entry?.kind !== "string") return void 0;
+    const prefixes = entry.prefixes ??= /* @__PURE__ */ new Map();
+    let read = prefixes.get(maxLength);
+    if (read === void 0) {
+      read = {
+        at: entry.start,
+        length: 0,
+        text: ""
+      };
+      prefixes.set(maxLength, read);
+    }
+    this.readString(entry, read, maxLength, true);
+    return read.text;
+  }
+  valueNow(key) {
+    if (this.object !== void 0) {
+      if (!Object.hasOwn(this.object, key)) return void 0;
+      const field = this.object[key];
+      return typeof field === "string" ? void 0 : field;
+    }
+    const entry = this.#entries.get(key);
+    if (entry?.kind !== "value" || entry.end < 0 || entry.invalid) return void 0;
+    if (entry.parsed === void 0) try {
+      entry.parsed = JSON.parse(this.slice(entry.start, entry.end));
+    } catch (_error) {
+      entry.invalid = true;
+      this.#invalidValue = true;
+    }
+    return entry.parsed;
+  }
+  chunkAt(at) {
+    let low = 0;
+    let high = this.#ends.length;
+    while (low < high) {
+      const mid = low + high >>> 1;
+      if (this.#ends[mid] <= at) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+  /** Materialize only a requested range, never the cumulative source. */
+  slice(start, end) {
+    if (start >= end) return "";
+    const first = this.chunkAt(start);
+    const last = this.chunkAt(end - 1);
+    const base = first === 0 ? 0 : this.#ends[first - 1];
+    if (first === last) return this.chunks[first].slice(start - base, end - base);
+    const parts = [this.chunks[first].slice(start - base)];
+    for (let i = first + 1; i < last; i++) parts.push(this.chunks[i]);
+    parts.push(this.chunks[last].slice(0, end - this.#ends[last - 1]));
+    return parts.join("");
+  }
+  readString(entry, read, limit, materialize) {
+    const end = Math.min(entry.end < 0 ? this.#consumed : entry.end, entry.invalidAt ?? Number.POSITIVE_INFINITY, this.#invalidAt ?? Number.POSITIVE_INFINITY);
+    if (!entry.needsDecoding) {
+      const length = Math.min(end - read.at, limit - read.length);
+      if (length <= 0) return;
+      if (materialize) read.text += this.slice(read.at, read.at + length);
+      read.at += length;
+      read.length += length;
+      return;
+    }
+    let chunkIndex = this.chunkAt(read.at);
+    while (read.at < end && read.length < limit) {
+      const base = chunkIndex === 0 ? 0 : this.#ends[chunkIndex - 1];
+      const chunk = this.chunks[chunkIndex];
+      const remaining = chunk.slice(read.at - base, Math.min(chunk.length, end - base));
+      const boundary = remaining.search(CONTENT_ESCAPE);
+      const length = Math.min(boundary < 0 ? remaining.length : boundary, limit - read.length);
+      if (length > 0) {
+        if (materialize) read.text += remaining.slice(0, length);
+        read.at += length;
+        read.length += length;
+        if (read.at === base + chunk.length) chunkIndex++;
+        continue;
+      }
+      const type = remaining.length > 1 ? remaining[1] : read.at + 1 < end ? this.chunks[chunkIndex + 1][0] : void 0;
+      let decoded;
+      let width = 2;
+      if (remaining[0] === "\\" && type === void 0 && entry.end < 0) return;
+      if (remaining[0] === "\\" && type === "u") {
+        const hex = this.slice(read.at + 2, Math.min(end, read.at + 6));
+        let valid = true;
+        for (let i = 0; i < hex.length; i++) if (!isHex(hex[i])) valid = false;
+        if (valid) {
+          if (hex.length < 4 && entry.end < 0) return;
+          if (hex.length === 4) decoded = String.fromCharCode(Number.parseInt(hex, 16));
+        }
+        width = 6;
+      } else if (remaining[0] === "\\" && type !== void 0) decoded = SIMPLE_ESCAPES[type];
+      if (decoded === void 0) {
+        entry.invalidAt = read.at;
+        this.#invalidValue = true;
+        return;
+      }
+      if (materialize) read.text += decoded;
+      read.length++;
+      read.at += width;
+      while (chunkIndex < this.chunks.length && read.at >= this.#ends[chunkIndex]) chunkIndex++;
+    }
+  }
+  /** Locate new field ranges without decoding or parsing their contents. */
+  scan() {
+    if (this.object !== void 0 || this.#consumed === this.#size) return;
+    for (let i = this.chunkAt(this.#consumed); i < this.chunks.length && this.#invalidAt === void 0; i++) {
+      const pending = this.chunks[i];
+      const base = i === 0 ? 0 : this.#ends[i - 1];
+      for (let index = this.#consumed - base; index < pending.length && this.#mode !== "invalid"; index++) {
+        if (this.#mode === "string" || this.#mode === "nested" && this.#nestedInString) {
+          const end = this.stringBoundary(pending, index);
+          this.#consumed += end - index;
+          index = end;
+          if (index === pending.length) break;
+        }
+        this.step(pending[index], this.#consumed);
+        this.#consumed++;
+      }
+    }
+  }
+  /** Only raw quotes and their preceding backslash runs can terminate a string. */
+  stringBoundary(fragment, start) {
+    let at = start;
+    while (true) {
+      const quote = fragment.indexOf('"', at);
+      const end = quote < 0 ? fragment.length : quote;
+      if (this.#mode === "string") {
+        const entry = this.#current;
+        if (!entry.needsDecoding && CONTENT_ESCAPE.test(fragment.slice(at, end))) entry.needsDecoding = true;
+      }
+      let slashStart = end;
+      while (slashStart > at && fragment[slashStart - 1] === "\\") slashStart--;
+      const escaped = (end - slashStart) % 2 === 1 !== (slashStart === at && this.#escape);
+      this.#escape = quote < 0 && escaped;
+      if (quote < 0 || !escaped) return end;
+      at = quote + 1;
+    }
+  }
+  step(c, at) {
+    switch (this.#mode) {
+      case "root":
+        if (isWhitespace(c)) return;
+        if (c === "{") {
+          this.#mode = "key-or-end";
+          return;
+        }
+        this.fail();
+        return;
+      case "key-or-end":
+        if (isWhitespace(c)) return;
+        if (c === "}") {
+          this.#mode = "closed";
+          return;
+        }
+        if (c === '"') {
+          this.beginKey(at);
+          return;
+        }
+        this.fail();
+        return;
+      case "key-only":
+        if (isWhitespace(c)) return;
+        if (c === '"') {
+          this.beginKey(at);
+          return;
+        }
+        this.fail();
+        return;
+      case "key":
+        this.stepKey(c, at);
+        return;
+      case "colon":
+        if (isWhitespace(c)) return;
+        if (c === ":") {
+          this.#mode = "value";
+          return;
+        }
+        this.fail();
+        return;
+      case "value":
+        this.beginValue(c, at);
+        return;
+      case "string": {
+        const entry = this.#current;
+        entry.end = at;
+        this.#current = null;
+        this.#mode = "comma-or-end";
+        return;
+      }
+      case "scalar":
+        this.stepScalar(c, at);
+        return;
+      case "nested":
+        this.stepNested(c, at);
+        return;
+      case "comma-or-end":
+        if (isWhitespace(c)) return;
+        if (c === ",") {
+          this.#mode = "key-only";
+          return;
+        }
+        if (c === "}") {
+          this.#mode = "closed";
+          return;
+        }
+        this.fail();
+        return;
+      case "closed":
+        if (isWhitespace(c)) return;
+        this.fail();
+        return;
+      /* v8 ignore next 2 -- scan() stops stepping once the view is invalid. */
+      case "invalid":
+        return;
+      /* v8 ignore next 2 -- Every scanner mode has a handler above. */
+      default:
+        assertNever(this.#mode);
+    }
+  }
+  fail() {
+    this.#invalidAt = this.#consumed;
+    this.#mode = "invalid";
+    this.#current = null;
+  }
+  beginKey(at) {
+    this.#mode = "key";
+    this.#keyStart = at + 1;
+    this.#keyEscaped = false;
+    this.#escape = false;
+  }
+  stepKey(c, at) {
+    if (c < " ") {
+      this.fail();
+      return;
+    }
+    if (this.#escape) {
+      this.#escape = false;
+      return;
+    }
+    if (c === "\\") {
+      this.#escape = true;
+      this.#keyEscaped = true;
+      return;
+    }
+    if (c !== '"') return;
+    const raw = this.slice(this.#keyStart, at);
+    if (this.#keyEscaped) try {
+      this.#key = JSON.parse(`"${raw}"`);
+    } catch (_error) {
+      this.fail();
+      return;
+    }
+    else this.#key = raw;
+    this.#mode = "colon";
+  }
+  open(entry) {
+    if (!this.#entries.has(this.#key)) this.#order.push(this.#key);
+    this.#entries.set(this.#key, entry);
+    this.#current = entry;
+  }
+  beginValue(c, at) {
+    if (isWhitespace(c)) return;
+    if (c === '"') {
+      this.open({
+        kind: "string",
+        start: at + 1,
+        end: -1,
+        needsDecoding: false,
+        invalidAt: void 0,
+        length: void 0,
+        text: void 0,
+        prefixes: void 0
+      });
+      this.#escape = false;
+      this.#mode = "string";
+      return;
+    }
+    if (c === "}" || c === "," || c === ":" || c === "]") {
+      this.fail();
+      return;
+    }
+    this.open({
+      kind: "value",
+      start: at,
+      end: -1,
+      parsed: void 0,
+      invalid: false
+    });
+    if (c === "{" || c === "[") {
+      this.#mode = "nested";
+      this.#nestedEnds = [c === "{" ? "}" : "]"];
+      this.#nestedInString = false;
+      this.#escape = false;
+      return;
+    }
+    this.#mode = "scalar";
+  }
+  stepScalar(c, at) {
+    if (c !== "," && c !== "}" && !isWhitespace(c)) return;
+    this.closeValue(at);
+    this.#mode = c === "," ? "key-only" : c === "}" ? "closed" : "comma-or-end";
+  }
+  stepNested(c, at) {
+    if (this.#nestedInString) {
+      this.#nestedInString = false;
+      return;
+    }
+    if (c === '"') {
+      this.#nestedInString = true;
+      return;
+    }
+    if (c === "{" || c === "[") {
+      this.#nestedEnds.push(c === "{" ? "}" : "]");
+      return;
+    }
+    if (c === "}" || c === "]") {
+      if (this.#nestedEnds.pop() !== c) {
+        this.fail();
+        return;
+      }
+      if (this.#nestedEnds.length === 0) {
+        this.closeValue(at + 1);
+        this.#mode = "comma-or-end";
+      }
+    }
+  }
+  closeValue(end) {
+    const entry = this.#current;
+    entry.end = end;
+    this.#current = null;
+  }
+};
+function assertNever(value, context) {
+  const rendered = JSON.stringify(value) ?? String(value);
+  throw new Error(`unreachable variant${context ? ` in ${context}` : ""}: ${rendered}`);
+}
+function hasIntrinsicConstructor(prototype, name2) {
+  const constructor = Object.getOwnPropertyDescriptor(prototype, "constructor")?.value;
+  if (typeof constructor !== "function") return false;
+  try {
+    return constructor.name === name2 && constructor.prototype === prototype && Function.prototype.toString.call(constructor) === Function.prototype.toString.call(name2 === "Array" ? Array : Object);
+  } catch {
+    return false;
+  }
+}
+function isIntrinsicObjectPrototype(value) {
+  return value === Object.prototype || Object.getPrototypeOf(value) === null && hasIntrinsicConstructor(value, "Object");
+}
+function hasPlainArrayPrototype(value) {
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype === Array.prototype) return true;
+  if (!Array.isArray(prototype) || !hasIntrinsicConstructor(prototype, "Array")) return false;
+  const objectPrototype = Object.getPrototypeOf(prototype);
+  return typeof objectPrototype === "object" && objectPrototype !== null && isIntrinsicObjectPrototype(objectPrototype);
+}
+function hasPlainObjectPrototype(value) {
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === null || typeof prototype === "object" && isIntrinsicObjectPrototype(prototype);
+}
+function enumerableStringKeys(value) {
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string" || !Object.prototype.propertyIsEnumerable.call(value, key))) return void 0;
+  return keys;
+}
+function walkJsonValue(value, detach) {
+  const ancestors = /* @__PURE__ */ new Set();
+  let root;
+  let parent;
+  const assign = (item) => {
+    if (parent === void 0) {
+      if (detach) root = item;
+    } else if (parent.kind === "array") {
+      if (parent.target !== void 0) parent.target[parent.key] = item;
+    } else if (parent.target !== void 0) Object.defineProperty(parent.target, parent.key, {
+      value: item,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+  };
+  const frames = [];
+  let current = value;
+  for (; ; ) {
+    if (current === null) assign(null);
+    else if (typeof current === "boolean" || typeof current === "string") assign(current);
+    else if (typeof current === "number") {
+      if (!Number.isFinite(current) || Object.is(current, -0)) return void 0;
+      assign(current);
+    } else {
+      if (typeof current !== "object") return void 0;
+      if (ancestors.has(current)) return void 0;
+      if (Array.isArray(current)) {
+        if (!hasPlainArrayPrototype(current)) return void 0;
+        const length = current.length;
+        if (Reflect.ownKeys(current).length !== length + 1) return void 0;
+        const target = detach ? [] : void 0;
+        if (target !== void 0) assign(target);
+        let indices;
+        if (!Number.isInteger(length)) {
+          indices = [];
+          for (let index = length - 1; index >= 0; index--) indices.push(index);
+        }
+        frames.push({
+          kind: "array",
+          source: current,
+          length: indices?.length ?? length,
+          index: 0,
+          key: 0,
+          indices,
+          target
+        });
+      } else {
+        if (!hasPlainObjectPrototype(current)) return void 0;
+        const keys = enumerableStringKeys(current);
+        if (keys === void 0) return void 0;
+        const target = detach ? {} : void 0;
+        if (target !== void 0) assign(target);
+        frames.push({
+          kind: "object",
+          source: current,
+          keys,
+          index: 0,
+          key: "",
+          target
+        });
+      }
+      ancestors.add(current);
+    }
+    for (; ; ) {
+      const frame = frames.at(-1);
+      if (frame === void 0) return detach ? root : true;
+      const length = frame.kind === "array" ? frame.length : frame.keys.length;
+      if (frame.index >= length) {
+        ancestors.delete(frame.source);
+        frames.pop();
+        continue;
+      }
+      const index = frame.index++;
+      parent = frame;
+      if (frame.kind === "array") {
+        const key = frame.indices === void 0 ? index : frame.indices[frame.indices.length - index - 1];
+        if (key === void 0) return void 0;
+        if (!Object.prototype.hasOwnProperty.call(frame.source, key)) return void 0;
+        frame.key = key;
+        current = frame.source[key];
+      } else {
+        const key = frame.keys[index];
+        if (key === void 0) return void 0;
+        frame.key = key;
+        current = frame.source[key];
+      }
+      break;
+    }
+  }
+}
+function snapshotJsonValue(value) {
+  return walkJsonValue(value, true);
+}
+function isJsonValue(value) {
+  return walkJsonValue(value, false) === true;
+}
+function deepFreeze(value) {
+  const seen = /* @__PURE__ */ new WeakSet();
+  const pending = [{
+    kind: "visit",
+    node: value
+  }];
+  while (pending.length > 0) {
+    const task = pending.pop();
+    if (task === void 0) continue;
+    if (task.kind === "property") {
+      pending.push({
+        kind: "visit",
+        node: task.source[task.key]
+      });
+      continue;
+    }
+    const node = task.node;
+    if (node === null || typeof node !== "object") continue;
+    if (node instanceof AbortSignal) continue;
+    if (seen.has(node)) continue;
+    seen.add(node);
+    Object.freeze(node);
+    const keys = Object.keys(node);
+    for (let index = keys.length - 1; index >= 0; index--) {
+      const key = keys[index];
+      if (key === void 0) continue;
+      pending.push({
+        kind: "property",
+        source: node,
+        key
+      });
+    }
+  }
+  return value;
+}
+
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-error@0.3.0-rc.4_@deepseek-ai+cordis@4.2.1/node_modules/@deepseek-ai/dsh-error/lib/index.js
+function errorMessage(error) {
+  try {
+    if (error instanceof Error) return error.message;
+    if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") return error.message;
+    return renderValue(error);
+  } catch {
+    return "<unprintable thrown value>";
+  }
+}
+function renderValue(value) {
+  if (typeof value !== "object" || value === null) return String(value);
+  let json;
+  try {
+    json = JSON.stringify(value);
+  } catch (_unrepresentable) {
+  }
+  return typeof json === "string" ? json : "<unrepresentable thrown value>";
+}
+
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.3.0-rc.4_b8a041d0a9a8edd41f3c232aa289eade/node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js
+var ToolBatchExecutionError = class extends Error {
+  partial;
+  constructor(cause, partial) {
+    super("Tool batch execution failed", { cause });
+    this.partial = partial;
+    this.name = "ToolBatchExecutionError";
+  }
+};
+var ToolRegistryUnavailableError = class extends HarnessError {
+  constructor() {
+    super("The selected tool registry is unavailable. Load a native or PTC tool registry in this composition before running the agent.", "TOOL_REGISTRY_UNAVAILABLE");
+    this.name = "ToolRegistryUnavailableError";
+  }
+};
 var JsonSchemaError = class extends HarnessError {
   /** Individual schema violations in walk order. */
   violations;
@@ -1537,7 +1563,7 @@ var SCHEMA_TYPES = [
   "boolean",
   "null"
 ];
-function hasIntrinsicConstructor(prototype, name2) {
+function hasIntrinsicConstructor2(prototype, name2) {
   const constructor = Object.getOwnPropertyDescriptor(prototype, "constructor")?.value;
   if (typeof constructor !== "function") return false;
   try {
@@ -1546,23 +1572,23 @@ function hasIntrinsicConstructor(prototype, name2) {
     return false;
   }
 }
-function isIntrinsicObjectPrototype(value) {
-  return Object.getPrototypeOf(value) === null && hasIntrinsicConstructor(value, "Object");
+function isIntrinsicObjectPrototype2(value) {
+  return Object.getPrototypeOf(value) === null && hasIntrinsicConstructor2(value, "Object");
 }
 function isPlainJsonRecord(value) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   try {
     const prototype = Object.getPrototypeOf(value);
-    return prototype === null || typeof prototype === "object" && isIntrinsicObjectPrototype(prototype);
+    return prototype === null || typeof prototype === "object" && isIntrinsicObjectPrototype2(prototype);
   } catch {
     return false;
   }
 }
-function hasPlainArrayPrototype(value) {
+function hasPlainArrayPrototype2(value) {
   const prototype = Object.getPrototypeOf(value);
-  if (!Array.isArray(prototype) || !hasIntrinsicConstructor(prototype, "Array")) return false;
+  if (!Array.isArray(prototype) || !hasIntrinsicConstructor2(prototype, "Array")) return false;
   const objectPrototype = Object.getPrototypeOf(prototype);
-  return typeof objectPrototype === "object" && objectPrototype !== null && isIntrinsicObjectPrototype(objectPrototype);
+  return typeof objectPrototype === "object" && objectPrototype !== null && isIntrinsicObjectPrototype2(objectPrototype);
 }
 function hasOnlyEnumerableStringKeys(value) {
   try {
@@ -1577,7 +1603,7 @@ function isJsonSchemaRecord(value) {
 function isPlainJsonArray(value) {
   if (!Array.isArray(value)) return false;
   try {
-    if (!hasPlainArrayPrototype(value) || Reflect.ownKeys(value).length !== value.length + 1) return false;
+    if (!hasPlainArrayPrototype2(value) || Reflect.ownKeys(value).length !== value.length + 1) return false;
     for (let index = 0; index < value.length; index++) if (!Object.hasOwn(value, index)) return false;
     return true;
   } catch {
@@ -1956,6 +1982,1991 @@ function checkValue(schema, value, path) {
 function validateJsonSchemaValue(schema, value, path = "value") {
   return checkValue(schema, value, path);
 }
+var APPROVAL_ERROR_NAME = "ApprovalError";
+var APPROVAL_REJECTED = "APPROVAL_REJECTED";
+var APPROVAL_CANCELLED = "APPROVAL_CANCELLED";
+var APPROVAL_UNAVAILABLE = "APPROVAL_UNAVAILABLE";
+var HOST_UNSUPPORTED = "HOST_UNSUPPORTED";
+var RUN_CODE_NAME = "run_code";
+var ToolCompositionError = class extends HarnessError {
+  /**
+  * @param message - names the ambiguous tool or the inclusion cycle.
+  */
+  constructor(message) {
+    super(message, "INVALID_TOOL_COMPOSITION");
+    this.name = "ToolCompositionError";
+  }
+};
+var HostUnsupportedError = class extends HarnessError {
+  toolName;
+  host;
+  /**
+  * @param toolName - called tool.
+  * @param host - host the call targets.
+  */
+  constructor(toolName, host) {
+    super(`tool "${toolName}" runs only on the local host, but this call targets host "${host}"; switch back to the local host or use a tool that supports execution hosts`, HOST_UNSUPPORTED);
+    this.toolName = toolName;
+    this.host = host;
+    this.name = "HostUnsupportedError";
+  }
+};
+var TOOL_ABORTED = "ABORTED";
+var TOOL_ABORTED_BEFORE_DISPATCH = "ABORTED_BEFORE_DISPATCH";
+var ToolNotFoundError = class extends HarnessError {
+  /**
+  * @param toolName - the name the caller asked for.
+  * @param callable - the entries the caller can call directly, which the message
+  *   lists; given when the name is a tool the caller can reach only from those
+  *   entries, such as a program binding, and omitted otherwise. An empty list
+  *   adds nothing to the message.
+  */
+  constructor(toolName, callable = []) {
+    super(callable.length === 0 ? `unknown tool "${toolName}"` : `unknown tool "${toolName}"; tools you can call directly: ${callable.join(", ")}`, "UNKNOWN_TOOL");
+    this.name = "ToolNotFoundError";
+  }
+};
+var ToolOutputError = class extends HarnessError {
+  /** Schema/value violations in validation order. */
+  violations;
+  constructor(toolName, violations) {
+    super(`tool "${toolName}" returned invalid output: ${violations.join("; ")}`, "INVALID_TOOL_OUTPUT");
+    this.name = "ToolOutputError";
+    this.violations = violations;
+  }
+};
+var AmbiguousCandidate = class {
+  definitions;
+  /** @param definitions - the conflicting definitions in the order the place offers them. */
+  constructor(definitions) {
+    this.definitions = definitions;
+  }
+};
+function mergeToolCandidate(existing, definition) {
+  if (existing === void 0 || existing === definition) return definition;
+  const definitions = existing instanceof AmbiguousCandidate ? existing.definitions : [existing];
+  return definitions.includes(definition) ? existing : new AmbiguousCandidate([...definitions, definition]);
+}
+function assertToolDefinition(definition) {
+  const name2 = definition.name;
+  const output = definition.output;
+  if (output === void 0 || typeof output !== "object" || typeof output.render !== "function" || output.presentationMeta !== void 0 && typeof output.presentationMeta !== "function") throw new TypeError(`tool "${name2}" must declare output { schema, render, presentationMeta? }`);
+  assertSupportedJsonSchema(output.schema);
+  const timeoutMs = definition.timeoutMs;
+  if (timeoutMs !== void 0 && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) throw new TypeError(`tool "${name2}" timeoutMs must be a positive finite number`);
+  if (name2 === "run_code") throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the PTC program entry and cannot be registered or shadowed`);
+}
+function collectToolCandidates(own, sources, scope) {
+  const candidates = /* @__PURE__ */ new Map();
+  const add = (definition) => {
+    candidates.set(definition.name, mergeToolCandidate(candidates.get(definition.name), definition));
+  };
+  for (const definition of own) add(definition);
+  for (const source of sources) for (const definition of source.getAll(scope)) add(definition);
+  return candidates;
+}
+function findToolCandidate(own, sources, name2, scope) {
+  let found = own;
+  for (const source of sources) {
+    const definition = source.get(name2, scope);
+    if (definition !== void 0) found = mergeToolCandidate(found, definition);
+  }
+  return found;
+}
+function resolveToolCandidate(name2, candidate) {
+  if (candidate instanceof AmbiguousCandidate) throw ambiguousTool(name2, candidate);
+  return candidate;
+}
+function resolveToolCandidates(candidates) {
+  const definitions = [];
+  for (const [name2, candidate] of candidates) {
+    if (candidate instanceof AmbiguousCandidate) throw ambiguousTool(name2, candidate);
+    definitions.push(candidate);
+  }
+  return definitions;
+}
+function listToolCandidates(candidates) {
+  return [...candidates.values()].flatMap((candidate) => candidate instanceof AmbiguousCandidate ? candidate.definitions : [candidate]);
+}
+function resolveToolList(definitions) {
+  return resolveToolCandidates(collectToolCandidates(definitions, [], void 0));
+}
+function ambiguousTool(name2, candidate) {
+  return new ToolCompositionError(`tool "${name2}" has several definitions in the scope that decides it (described as ${candidate.definitions.map((definition) => JSON.stringify(summaryLine(definition.description))).join(", ")}); register or include one definition per name`);
+}
+function summaryLine(description) {
+  const line = description.split("\n", 1).join("");
+  return line.length > 80 ? `${line.slice(0, 79)}\u2026` : line;
+}
+async function executeToolBatch(input, pipeline) {
+  const { calls: toolCalls, signal, agent, toolStep, maxParallelToolCalls } = input;
+  if (maxParallelToolCalls !== void 0 && (!Number.isInteger(maxParallelToolCalls) || maxParallelToolCalls < 1)) throw new RangeError("maxParallelToolCalls must be a positive integer");
+  const settlement = new BatchSettlement(input);
+  try {
+    const planned = toolCalls.map((block) => ({
+      block,
+      exec: {
+        callId: block.id,
+        name: block.name,
+        arguments: parseArguments(block.arguments),
+        ...agent === void 0 ? {} : { agent },
+        ...toolStep === void 0 ? {} : { toolStep },
+        signal
+      }
+    }));
+    let next = 0;
+    let concluded = false;
+    while (next < planned.length) {
+      const first = planned[next];
+      const mode = pipeline.executionMode(first.exec).kind;
+      const group = mode === "parallel" ? planned.slice(next) : [first];
+      const outcome = await runGroup(pipeline, settlement, maxParallelToolCalls ?? 10, group, mode, signal);
+      next += outcome.consumed;
+      concluded ||= outcome.concluded;
+      if (outcome.aborted) {
+        for (const call of planned.slice(next)) settlement.skip(call.block);
+        return settlement.result(concluded);
+      }
+    }
+    return settlement.result(concluded);
+  } catch (error) {
+    throw new ToolBatchExecutionError(error, settlement.result());
+  }
+}
+function parseArguments(raw) {
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch (_error) {
+    return raw;
+  }
+}
+async function runGroup(pipeline, settlement, maxParallelToolCalls, group, mode, signal) {
+  const slots = group.map(() => void 0);
+  const callSeqs = group.map(() => void 0);
+  let nextToStart = 0;
+  let committed = 0;
+  let started = 0;
+  let aborted = signal.aborted;
+  let concluded = false;
+  let schedulerFailure;
+  const throwSchedulerFailure = () => {
+    if (schedulerFailure !== void 0) throw schedulerFailure.error;
+  };
+  const commitReady = async () => {
+    while (committed < group.length) {
+      const slot = slots[committed];
+      if (slot === void 0) break;
+      const call = group[committed];
+      const result2 = await pipeline.complete(slot.exec, slot);
+      settlement.commit(call.block, result2, callSeqs[committed]);
+      concluded ||= result2.concludesTurn === true;
+      committed++;
+    }
+  };
+  const inFlight = /* @__PURE__ */ new Map();
+  const startCall = async (index) => {
+    const call = group[index];
+    callSeqs[index] = settlement.start(call.block);
+    started++;
+    const prepared = await pipeline.prepare(call.exec);
+    throwSchedulerFailure();
+    switch (prepared.kind) {
+      case "dispatch": {
+        const promise = pipeline.dispatch(prepared.exec).then((outcome) => {
+          slots[index] = {
+            ...outcome,
+            exec: prepared.exec
+          };
+          return index;
+        }, (error) => {
+          schedulerFailure ??= { error };
+          return index;
+        });
+        inFlight.set(index, promise);
+        break;
+      }
+      case "post-result":
+      case "final-result":
+        slots[index] = prepared;
+        break;
+      /* v8 ignore next -- closed-union exhaustiveness guard */
+      default:
+        assertNever(prepared, "tool-call scheduler prepare result");
+    }
+  };
+  const fillPool = async () => {
+    while (!aborted && nextToStart < group.length && inFlight.size < maxParallelToolCalls) {
+      const nextCall = group[nextToStart];
+      if (nextToStart > 0 && mode === "parallel" && pipeline.executionMode(nextCall.exec).kind !== "parallel") break;
+      await startCall(nextToStart);
+      nextToStart++;
+      throwSchedulerFailure();
+      await commitReady();
+      throwSchedulerFailure();
+      if (signal.aborted) aborted = true;
+    }
+  };
+  try {
+    await fillPool();
+    while (inFlight.size > 0) {
+      const settledIndex = await Promise.race(inFlight.values());
+      inFlight.delete(settledIndex);
+      throwSchedulerFailure();
+      await commitReady();
+      throwSchedulerFailure();
+      if (signal.aborted) aborted = true;
+      await fillPool();
+    }
+  } catch (error) {
+    schedulerFailure ??= { error };
+    await Promise.allSettled(inFlight.values());
+    throw schedulerFailure.error;
+  }
+  if (aborted) {
+    for (const call of group.slice(started)) settlement.skip(call.block);
+    return {
+      consumed: group.length,
+      aborted: true,
+      concluded
+    };
+  }
+  if (committed !== started) throw new Error("tool-call scheduler: uncommitted settled calls");
+  return {
+    consumed: started,
+    aborted: false,
+    concluded
+  };
+}
+var BatchSettlement = class {
+  input;
+  results = [];
+  contexts = [];
+  constructor(input) {
+    this.input = input;
+  }
+  start(block) {
+    if (this.input.log === void 0) return void 0;
+    const { agent, log: { turn, step } } = this.input;
+    return agent.session.append("tool/call", {
+      turn,
+      step,
+      callId: block.id,
+      name: block.name,
+      arguments: block.arguments
+    }).seq;
+  }
+  commit(block, result2, callSeq) {
+    if (this.input.log !== void 0) {
+      const { agent, log: { turn, step } } = this.input;
+      agent.session.append("tool/result", {
+        turn,
+        step,
+        message: createToolResultMessage({
+          callId: block.id,
+          content: result2.content,
+          isError: result2.isError
+        }),
+        ...result2.error?.info ? { error: result2.error.info } : {},
+        ...result2.meta !== void 0 ? { meta: result2.meta } : {}
+      }, {
+        surfaceOp: "append",
+        sourceEventSeqs: [callSeq]
+      });
+    }
+    this.results.push({
+      callId: block.id,
+      result: result2
+    });
+    this.contexts.push(...result2.additionalContexts ?? []);
+  }
+  skip(block) {
+    this.commit(block, {
+      content: [{
+        type: "text",
+        text: "Error: tool call aborted before dispatch"
+      }],
+      isError: true,
+      error: {
+        message: "tool call aborted before dispatch",
+        info: {
+          name: "AbortError",
+          code: TOOL_ABORTED_BEFORE_DISPATCH
+        }
+      }
+    }, this.start(block));
+  }
+  result(concluded = this.results.some(({ result: result2 }) => result2.concludesTurn === true)) {
+    return {
+      results: this.results,
+      additionalContexts: this.contexts,
+      concluded
+    };
+  }
+};
+var ToolExecutionPipeline = class {
+  ctx;
+  source;
+  tools;
+  /**
+  * @param ctx - registry context owning policy events and approval lookup.
+  * @param source - registry lookup and refusals for every call this pipeline runs.
+  */
+  constructor(ctx, source) {
+    this.ctx = ctx;
+    this.source = source;
+    this.tools = ctx.tools;
+  }
+  resolveExecution(exec) {
+    return this.source.get(exec.name, exec.agent, exec.toolStep);
+  }
+  /**
+  * Run one source lookup or refusal for a call being prepared or dispatched.
+  * A composition failure, such as two definitions that appear under the
+  * call's name during a step, is logged once with its message, and the call
+  * fails with a message the model can act on.
+  * @param call - name, call id, and Agent of the call the lookup serves.
+  * @param lookup - source lookup or refusal.
+  * @returns the lookup result.
+  * @throws ToolCompositionError with the model-facing message when the lookup meets a composition failure.
+  */
+  lookup(call, lookup) {
+    try {
+      return lookup();
+    } catch (error) {
+      if (!(error instanceof ToolCompositionError)) throw error;
+      const caller = call.agent === void 0 ? "" : ` from Agent ${call.agent.id}`;
+      this.ctx.logger.warn(`tool "${call.name}" (call ${call.callId}${caller}) cannot run: ${error.message}`);
+      throw new ToolCompositionError(`tool "${call.name}" cannot run because it is misconfigured in this environment; do not retry it; use another tool or tell the user`);
+    }
+  }
+  /**
+  * The definition prepare captured for one call, while the source still offers exactly it; checked as dispatch starts.
+  * @throws ToolNotFoundError when prepare captured none or the source now resolves another definition or none.
+  * @throws ToolCompositionError when the lookup meets a composition failure.
+  */
+  capturedDefinition(exec) {
+    const definition = this.dispatchedDefinition(exec);
+    if (this.lookup(exec, () => this.resolveExecution(exec)) !== definition) throw new ToolNotFoundError(exec.name);
+    return definition;
+  }
+  /**
+  * The definition whose output contract a dispatched call's result follows. A
+  * call that started keeps it even if its source withdraws the tool meanwhile.
+  * @throws ToolNotFoundError when prepare captured no definition.
+  */
+  dispatchedDefinition(exec) {
+    const definition = exec.definition;
+    if (definition === void 0) throw new ToolNotFoundError(exec.name);
+    return definition;
+  }
+  /** Context deferred by a running tool body, keyed by its scheduler-owned execution. */
+  deferredContexts = /* @__PURE__ */ new WeakMap();
+  /** Executions whose tool body declared the current turn complete. */
+  concludingExecutions = /* @__PURE__ */ new WeakSet();
+  /** Original caller cancellation, kept outside the wrapper-mutable execution object. */
+  cancellationStates = /* @__PURE__ */ new WeakMap();
+  /** Definition-owned final content transform snapshotted before policy begins. */
+  contentFinalizers = /* @__PURE__ */ new WeakMap();
+  /** Execution-prepared content installed before post-execute policy. */
+  contentProjectors = /* @__PURE__ */ new WeakMap();
+  /**
+  * Classify a pending call through the caller's visible tool definition. Only
+  * an exact `true` is parallel; unknown, hidden, undeclared, invalid, or
+  * throwing classifiers are exclusive, and so is a call whose lookup throws,
+  * which preparation then fails alone.
+  * @param exec - call name, parsed arguments, and optional agent scope.
+  * @returns the fail-closed scheduling mode.
+  */
+  executionMode(exec) {
+    try {
+      const tool = this.resolveExecution(exec);
+      if (!tool?.isConcurrencySafe) return { kind: "exclusive" };
+      return tool.isConcurrencySafe(exec.arguments) === true ? { kind: "parallel" } : { kind: "exclusive" };
+    } catch {
+      return { kind: "exclusive" };
+    }
+  }
+  createExecution(exec) {
+    const deferredContexts = [];
+    const token = createExecutionToken();
+    const callId = exec.callId;
+    const rootCallId = exec.rootCallId ?? callId;
+    const name2 = exec.name;
+    const agent = exec.agent;
+    const parent = exec.parent;
+    const signal = exec.signal;
+    let visible;
+    let refusal;
+    try {
+      const call = {
+        name: name2,
+        callId,
+        ...agent !== void 0 ? { agent } : {}
+      };
+      visible = this.lookup(call, () => this.source.get(name2, agent, exec.toolStep));
+      const rejection = this.lookup(call, () => this.source.reject?.(exec));
+      if (rejection !== void 0) refusal = { error: rejection };
+    } catch (error) {
+      refusal = { error };
+    }
+    if (refusal !== void 0) visible = void 0;
+    let capturedFinalizer = visible?.finalizeContent?.bind(visible);
+    const capturedProjector = visible?.projectContent?.bind(visible);
+    let args;
+    try {
+      const detached = snapshotJsonValue(exec.arguments);
+      if (detached === void 0) throw new TypeError("tool execution arguments must be losslessly JSON-serializable");
+      args = { value: deepFreeze(detached) };
+    } catch (error) {
+      args = { error };
+    }
+    let host;
+    if (visible !== void 0 && "value" in args) try {
+      host = this.resolveCallHost({
+        callId,
+        rootCallId,
+        name: name2,
+        signal,
+        arguments: args.value,
+        ...agent !== void 0 ? { agent } : {},
+        ...exec.toolStep !== void 0 ? { toolStep: exec.toolStep } : {},
+        ...parent !== void 0 ? { parent } : {}
+      }, visible);
+    } catch (error) {
+      refusal = { error };
+      visible = void 0;
+      capturedFinalizer = void 0;
+    }
+    const concludingExecutions = this.concludingExecutions;
+    const base = {
+      token,
+      callId,
+      rootCallId,
+      name: name2,
+      signal,
+      ...agent !== void 0 ? { agent } : {},
+      ...exec.toolStep !== void 0 ? { toolStep: exec.toolStep } : {},
+      ...visible !== void 0 ? { definition: visible } : {},
+      ...parent !== void 0 ? { parent } : {},
+      ...exec.schema !== void 0 ? { schema: exec.schema } : {},
+      ...host !== void 0 ? { host } : {},
+      deferContext(context) {
+        deferredContexts.push(context);
+      },
+      concludeTurn() {
+        concludingExecutions.add(this);
+      }
+    };
+    if ("error" in args) {
+      const execution2 = {
+        ...base,
+        arguments: void 0
+      };
+      this.contentFinalizers.set(execution2, capturedFinalizer);
+      return {
+        kind: "final-result",
+        exec: execution2,
+        result: toolErrorResult(args.error)
+      };
+    }
+    const execution = {
+      ...base,
+      arguments: args.value
+    };
+    this.deferredContexts.set(execution, deferredContexts);
+    this.contentFinalizers.set(execution, capturedFinalizer);
+    this.cancellationStates.set(execution, {
+      callerSignal: signal,
+      bodyInvoked: false
+    });
+    if (refusal !== void 0) return {
+      kind: "final-result",
+      exec: execution,
+      result: signal.aborted ? toolAbortedBeforeDispatchResult() : toolErrorResult(refusal.error)
+    };
+    this.contentProjectors.set(execution, capturedProjector);
+    return {
+      kind: "ready",
+      exec: execution
+    };
+  }
+  /**
+  * The target one call runs on: none for an `'explicit'` or `'independent'`
+  * tool; otherwise a program call inherits the target its enclosing execution
+  * was prepared with, and a root call asks its definition. The definition must
+  * support it.
+  * @param exec - the call with its snapshotted arguments.
+  * @param definition - the definition the call resolved.
+  * @returns the target, or undefined for the local host.
+  * @throws HostUnsupportedError when the definition does not support the host.
+  */
+  resolveCallHost(exec, definition) {
+    if (definition.host === "explicit" || definition.host === "independent") return void 0;
+    const host = exec.parent === void 0 ? definition.resolveHost?.(exec.arguments, exec) : exec.parent.host;
+    if (host !== void 0 && definition.host !== "bound") throw new HostUnsupportedError(definition.name, host.id);
+    return host;
+  }
+  /**
+  * Snapshot input, assign its correlation token, settle a call the source
+  * refuses, and run ordered pre-execute policy and guards for the others.
+  * A refused call reaches no policy, approval, guard, or execution wrapper.
+  * Cancellation skips a body that has not started and takes precedence over
+  * a refusal.
+  * @param input - the caller-supplied execution input.
+  * @returns the prepared execution plus the next scheduler stage.
+  */
+  async prepare(input) {
+    const created = this.createExecution(input);
+    if (created.kind !== "ready") return created;
+    const exec = created.exec;
+    if (this.callerCancelled(exec)) return {
+      kind: "final-result",
+      exec,
+      result: toolAbortedBeforeDispatchResult()
+    };
+    try {
+      const carrier = scopeTarget(this.tools, exec.agent);
+      const gate = await this.ctx.waterfall(carrier, "tools/pre-execute", exec, () => Promise.resolve({ kind: "allow" }));
+      const askResolution = gate.kind === "ask" ? await this.serviceAsk(exec, gate) : {
+        decision: gate,
+        approvalCancelled: false
+      };
+      const { decision } = askResolution;
+      if (this.callerCancelled(exec) && askResolution.approvalCancelled) return {
+        kind: "post-result",
+        exec,
+        result: toolAbortedBeforeDispatchResult()
+      };
+      if (decision.kind === "cancel") return {
+        kind: "post-result",
+        exec,
+        result: toolAbortedBeforeDispatchResult()
+      };
+      const denial = decision.kind === "allow" ? this.tools.checkGuards(exec) : decision;
+      if (denial !== void 0) {
+        const { reason: denialReason, info: denialInfo } = denial;
+        return {
+          kind: "post-result",
+          exec,
+          result: this.materializeFinalResult({
+            content: [{
+              type: "text",
+              text: `Error: ${denialReason}`
+            }],
+            isError: true,
+            error: {
+              message: denialReason,
+              ...denialInfo === void 0 ? {} : { info: denialInfo }
+            }
+          })
+        };
+      }
+      if (this.callerCancelled(exec)) return {
+        kind: "post-result",
+        exec,
+        result: toolAbortedBeforeDispatchResult()
+      };
+      return {
+        kind: "dispatch",
+        exec
+      };
+    } catch (error) {
+      return {
+        kind: "final-result",
+        exec,
+        result: toolErrorResult(error)
+      };
+    }
+  }
+  /** Whether the original caller signal is currently aborted. */
+  callerCancelled(exec) {
+    const state = this.cancellationStates.get(exec);
+    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
+    return state.callerSignal.aborted;
+  }
+  /** Canonical cancellation outcome selected by whether the tool body started. */
+  cancellationResult(exec, prior) {
+    const state = this.cancellationStates.get(exec);
+    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
+    return state.bodyInvoked ? toolAbortedResult(prior) : toolAbortedBeforeDispatchResult(prior);
+  }
+  /**
+  * Dispatch the registered body with the original caller signal fused back
+  * into any around-wrapper replacement. Cancellation never abandons the body:
+  * a started promise reaches quiescence before its outcome becomes `ABORTED`.
+  * After cancellation, a thrown signal reason or an `Error` named
+  * `AbortError` without `HarnessError` identity keeps its message, or the
+  * canonical abort message for a messageless reason object, and gains the
+  * `ABORTED` identity, whichever operation inside the body aborted; a
+  * thrown `HarnessError` and any other failure stay unchanged.
+  */
+  async dispatchToolBody(exec) {
+    const state = this.cancellationStates.get(exec);
+    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
+    const wrapperSignal = exec.signal;
+    const fused = fuseToolSignals(state.callerSignal, wrapperSignal);
+    const signal = fused.signal;
+    if (isAborted(signal)) {
+      fused.dispose();
+      return toolAbortedBeforeDispatchResult();
+    }
+    exec.signal = signal;
+    try {
+      const tool = this.capturedDefinition(exec);
+      state.bodyInvoked = true;
+      const returned = await tool.execute(exec.arguments, exec);
+      const result2 = this.createSuccessResult(exec, tool, returned);
+      return isAborted(signal) ? toolAbortedResult(result2) : result2;
+    } catch (error) {
+      return isAborted(signal) && isUnclassifiedCancellation(error, signal) ? cancellationErrorResult(error, true) : toolErrorResult(error);
+    } finally {
+      fused.dispose();
+      exec.signal = wrapperSignal;
+    }
+  }
+  /**
+  * Run around-dispatch and the tool body. Tool and unknown-tool failures still
+  * receive post-execute; pipeline failures are already final. Started bodies
+  * drain on cancellation before a successful outcome becomes `ABORTED`. After
+  * caller cancellation, a wrapper that throws the caller signal's reason or an
+  * `Error` named `AbortError` without `HarnessError` identity keeps its message,
+  * or the canonical abort message for a messageless reason object, and gains
+  * `ABORTED`, or `ABORTED_BEFORE_DISPATCH` when the body never started; a
+  * wrapper's `HarnessError` and other failures stay unchanged.
+  * @param exec - the execution returned by this pipeline's prepare stage.
+  * @returns whether the result still needs post-execute.
+  */
+  async dispatch(exec) {
+    try {
+      const mutableExec = exec;
+      const carrier = scopeTarget(this.tools, exec.agent);
+      const result2 = await this.ctx.waterfall(carrier, "tools/execute", mutableExec, () => this.dispatchToolBody(mutableExec));
+      const normalized = this.normalizeDispatchResult(exec, result2);
+      const deferredContexts = this.deferredContexts.get(exec);
+      if (deferredContexts === void 0) throw new Error("tool registry scheduler invariant violated: unprepared execution");
+      const resultWithDeferredContexts = deferredContexts.length === 0 ? normalized : this.markCanonical(exec, {
+        ...normalized,
+        additionalContexts: [...deferredContexts, ...normalized.additionalContexts ?? []]
+      });
+      return {
+        kind: "post-result",
+        result: this.callerCancelled(exec) && !resultWithDeferredContexts.isError ? this.cancellationResult(exec, resultWithDeferredContexts) : resultWithDeferredContexts
+      };
+    } catch (error) {
+      return {
+        kind: "final-result",
+        result: this.wrapperFailureResult(exec, error)
+      };
+    }
+  }
+  /** Classify a failure thrown around dispatch; see {@link dispatch}. */
+  wrapperFailureResult(exec, error) {
+    const state = this.cancellationStates.get(exec);
+    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
+    if (!isAborted(state.callerSignal) || !isUnclassifiedCancellation(error, state.callerSignal)) return toolErrorResult(error);
+    return cancellationErrorResult(error, state.bodyInvoked);
+  }
+  /**
+  * Run post-execute when required, apply definition-owned content finalization,
+  * and publish the lossless, frozen result. Policy and finalization failures
+  * become error results. Cancellation replaces a successful outcome before
+  * final materialization; tool-owned errors remain intact.
+  * @param exec - the execution returned by this pipeline's prepare stage.
+  * @param outcome - the preparation or dispatch result awaiting completion.
+  * @returns the same materialized result delivered to final observers.
+  */
+  async complete(exec, outcome) {
+    switch (outcome.kind) {
+      case "final-result":
+        return this.finish(exec, outcome.result);
+      case "post-result":
+        break;
+      /* v8 ignore next -- closed-union exhaustiveness guard */
+      default:
+        return assertNever(outcome, "scheduled tool outcome");
+    }
+    const { result: result2 } = outcome;
+    try {
+      const project = this.contentProjectors.get(exec);
+      this.contentProjectors.delete(exec);
+      const content = project?.(exec, result2);
+      const projected = content === void 0 ? result2 : this.markCanonical(exec, this.materializeFinalResult({
+        ...result2,
+        content
+      }));
+      const postResult = await this.postExecute(exec, projected);
+      return this.finish(exec, this.callerCancelled(exec) && !postResult.isError ? this.cancellationResult(exec, postResult) : postResult);
+    } catch (error) {
+      return this.finish(exec, toolErrorResult(error));
+    }
+  }
+  /**
+  * Materialize the candidate, apply definition-owned content finalization,
+  * then materialize and notify the authoritative result.
+  * @param exec - the prepared execution.
+  * @param result - final result.
+  * @returns the materialized final result.
+  * @internal
+  */
+  finish(exec, result2) {
+    let materializedResult;
+    try {
+      materializedResult = this.materializeFinalResult(result2);
+    } catch (error) {
+      materializedResult = this.materializeFinalResult(toolErrorResult(error));
+    }
+    let finalResult;
+    try {
+      finalResult = this.materializeFinalResult(this.applyFinalContent(exec, materializedResult));
+    } catch (error) {
+      finalResult = this.materializeFinalResult(toolErrorResult(error));
+    }
+    this.notifyResult(exec, finalResult);
+    return finalResult;
+  }
+  /** Apply the snapshotted tool-owned content transform without exposing other result fields. */
+  applyFinalContent(exec, result2) {
+    const finalizeContent = this.contentFinalizers.get(exec);
+    if (finalizeContent === void 0) return result2;
+    const content = finalizeContent(exec, result2);
+    return content === void 0 ? result2 : {
+      ...result2,
+      content
+    };
+  }
+  /** Notify observers without exposing a mutation or error channel into the outcome. */
+  notifyResult(exec, result2) {
+    Object.freeze(exec);
+    const { name: toolName, callId } = exec;
+    const reportFailure = (error) => {
+      this.ctx.logger.warn(`tool "${toolName}" (${callId}): tools/result observer failed: ${errorMessage(error)}`);
+    };
+    const callbacks = this.ctx.events.dispatch("emit", [
+      scopeTarget(this.tools, exec.agent),
+      "tools/result",
+      exec,
+      result2
+    ]);
+    for (const callback of callbacks) try {
+      const returned = callback(exec, result2);
+      Promise.resolve(returned).catch(reportFailure);
+    } catch (error) {
+      reportFailure(error);
+    }
+  }
+  /**
+  * Resolve an `ask` decision to allow/deny through the approval seam. The
+  * seam is consumed opportunistically with `ctx.get('approval')` — a
+  * deployment that composes no ApprovalService keeps the historical degrade
+  * to deny, and an unmount mid-session degrades the same way on the next ask.
+  * An agent-less execution also degrades: without an agent there is no
+  * session to audit to and no UI to route to. Otherwise the outcome maps
+  * one-to-one — `allowed-once` proceeds; the three non-grants deny with
+  * distinct reasons so the model can tell a human "no" from an absent
+  * approval channel. Every denial carries `ApprovalError` with
+  * `APPROVAL_REJECTED`, `APPROVAL_CANCELLED`, or `APPROVAL_UNAVAILABLE`.
+  */
+  async serviceAsk(exec, ask) {
+    const approval = this.ctx.get("approval");
+    if (approval === void 0) return {
+      decision: approvalDenial(ask.reason ?? `tool "${exec.name}" requires approval (not yet supported)`, APPROVAL_UNAVAILABLE),
+      approvalCancelled: false
+    };
+    if (exec.agent === void 0) return {
+      decision: approvalDenial(`tool "${exec.name}" requires approval, but the call has no agent to route it through`, APPROVAL_UNAVAILABLE),
+      approvalCancelled: false
+    };
+    const outcome = await approval.request({
+      agent: exec.agent,
+      toolName: exec.name,
+      callId: exec.callId,
+      ...ask.reason !== void 0 ? { reason: ask.reason } : {},
+      ...ask.displayReason !== void 0 ? { displayReason: ask.displayReason } : {},
+      signal: exec.signal
+    });
+    switch (outcome) {
+      case "allowed-once":
+        return {
+          decision: { kind: "allow" },
+          approvalCancelled: false
+        };
+      case "rejected":
+        return {
+          decision: approvalDenial(`the user rejected tool "${exec.name}"`, APPROVAL_REJECTED),
+          approvalCancelled: false
+        };
+      case "cancelled":
+        return {
+          decision: approvalDenial(`approval for tool "${exec.name}" was cancelled`, APPROVAL_CANCELLED),
+          approvalCancelled: true
+        };
+      case "unavailable":
+        return {
+          decision: approvalDenial(`tool "${exec.name}" requires approval, but no approval channel is available`, APPROVAL_UNAVAILABLE),
+          approvalCancelled: false
+        };
+      default:
+        return assertNever(outcome, "ApprovalOutcome");
+    }
+  }
+  /**
+  * Run the `tools/post-execute` waterfall over a dispatched `result` and apply
+  * its {@link PostToolDecision}: `accept` keeps the call successful (replacing
+  * `content` when given), `block` turns it into an `isError` whose content is
+  * the corrective `feedback`. Either decision may attach `additionalContexts`,
+  * which are ferried on the returned result for the loop's active-batch FIFO.
+  * Context deferred by the tool body survives an accepted result but is
+  * discarded when the outer call is blocked; a block exposes only context the
+  * blocking decision explicitly supplied.
+  * Runs inside `execute`'s outer try/catch (a throwing listener → isError).
+  */
+  async postExecute(exec, result2) {
+    const decision = await this.ctx.waterfall(scopeTarget(this.tools, exec.agent), "tools/post-execute", exec, result2, () => Promise.resolve({ kind: "accept" }));
+    const decisionContexts = decision.additionalContexts ?? [];
+    if (decision.kind === "block") {
+      const message = failureMessageFromContent(decision.feedback);
+      return this.markCanonical(exec, {
+        content: decision.feedback,
+        isError: true,
+        error: {
+          message,
+          ...decision.info === void 0 ? {} : { info: decision.info }
+        },
+        ...decisionContexts.length > 0 ? { additionalContexts: decisionContexts } : {}
+      });
+    }
+    if (Object.hasOwn(decision, "content") && Object.hasOwn(decision, "value")) throw new TypeError("tools/post-execute accept decision cannot replace both value and content");
+    const additionalContexts = [...result2.additionalContexts ?? [], ...decisionContexts];
+    if (Object.hasOwn(decision, "value")) {
+      if (result2.isError) throw new TypeError("tools/post-execute cannot replace the value of a failed result");
+      const replaced = this.createSuccessResult(exec, this.dispatchedDefinition(exec), decision.value);
+      return this.markCanonical(exec, {
+        ...replaced,
+        ...additionalContexts.length > 0 ? { additionalContexts } : {}
+      });
+    }
+    return this.markCanonical(exec, {
+      ...result2,
+      ...decision.content !== void 0 ? { content: decision.content } : {},
+      ...additionalContexts.length > 0 ? { additionalContexts } : {}
+    });
+  }
+  /** Registry-normalized results and the exact dispatch that validated each value. */
+  canonicalResults = /* @__PURE__ */ new WeakMap();
+  /** Mark one registry-normalized result as canonical only for its owning dispatch. */
+  markCanonical(exec, result2) {
+    this.canonicalResults.set(result2, exec.token);
+    return result2;
+  }
+  /** Snapshot, validate, render, and optionally project one successful body value. */
+  createSuccessResult(exec, tool, candidate) {
+    const detached = snapshotToolValue(tool.name, candidate);
+    const violations = validateJsonSchemaValue(tool.output.schema, detached, "value");
+    if (violations.length > 0) throw new ToolOutputError(tool.name, violations);
+    const value = deepFreeze(detached);
+    let rendered;
+    try {
+      rendered = tool.output.render(exec.arguments, value);
+    } catch (error) {
+      throw projectionError(tool.name, "render", error);
+    }
+    const content = snapshotProjection(tool.name, "render", rendered);
+    let meta;
+    if (tool.output.presentationMeta !== void 0) {
+      let projected;
+      try {
+        projected = tool.output.presentationMeta(exec.arguments, value);
+      } catch (error) {
+        throw projectionError(tool.name, "presentationMeta", error);
+      }
+      meta = snapshotProjection(tool.name, "presentationMeta", projected);
+    }
+    const concludesTurn = this.concludingExecutions.has(exec);
+    return this.markCanonical(exec, this.materializeFinalResult({
+      isError: false,
+      value,
+      content,
+      ...meta !== void 0 ? { meta } : {},
+      ...concludesTurn ? { concludesTurn: true } : {}
+    }));
+  }
+  /** Normalize an around-dispatch wrapper's authored result through the owning output contract. */
+  normalizeDispatchResult(exec, result2) {
+    if (this.canonicalResults.get(result2) === exec.token) return result2;
+    if (result2.isError) return this.markCanonical(exec, {
+      isError: true,
+      error: result2.error,
+      content: result2.content,
+      ...result2.meta !== void 0 ? { meta: result2.meta } : {},
+      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
+    });
+    const normalized = this.createSuccessResult(exec, this.dispatchedDefinition(exec), result2.value);
+    return this.markCanonical(exec, {
+      ...normalized,
+      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
+    });
+  }
+  /** Materialize the authoritative commit outcome once, immediately before `tools/result`. */
+  materializeFinalResult(result2) {
+    const presentation = {
+      content: result2.content,
+      ...result2.meta !== void 0 ? { meta: result2.meta } : {},
+      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
+    };
+    if (result2.isError) return materializePresentation({
+      isError: true,
+      error: result2.error,
+      ...presentation
+    });
+    return deepFreeze({
+      ...materializePresentation({
+        isError: false,
+        ...presentation,
+        ...result2.concludesTurn === true ? { concludesTurn: true } : {}
+      }),
+      value: result2.value
+    });
+  }
+};
+function projectionError(toolName, projector, error) {
+  return new ToolOutputError(toolName, [`output.${projector} failed: ${errorMessage(error)}`]);
+}
+function snapshotProjection(toolName, projector, candidate) {
+  try {
+    const detached = snapshotJsonValue(candidate);
+    if (detached === void 0) throw new ToolOutputError(toolName, [`output.${projector} returned non-lossless JSON`]);
+    return detached;
+  } catch (error) {
+    if (error instanceof ToolOutputError) throw error;
+    throw projectionError(toolName, projector, error);
+  }
+}
+function snapshotToolValue(toolName, candidate) {
+  try {
+    const detached = snapshotJsonValue(candidate);
+    if (detached === void 0) throw new ToolOutputError(toolName, ["value is not lossless JSON"]);
+    return detached;
+  } catch (error) {
+    if (error instanceof ToolOutputError) throw error;
+    throw new ToolOutputError(toolName, [`value snapshot failed: ${errorMessage(error)}`]);
+  }
+}
+function failureMessageFromContent(content) {
+  const text = content.map((block) => block.type === "text" ? block.text : `[${block.type} content]`).join("\n");
+  return text.length > 0 ? text : "tool result blocked by post-execute policy";
+}
+function materializePresentation(candidate) {
+  const detached = snapshotJsonValue(candidate);
+  if (detached === void 0) throw new TypeError("tool result must be losslessly JSON-serializable");
+  return deepFreeze(detached);
+}
+function errorInfo(error) {
+  try {
+    return error instanceof HarnessError ? {
+      name: error.name,
+      code: error.code
+    } : void 0;
+  } catch {
+    return;
+  }
+}
+function approvalDenial(reason, code) {
+  return {
+    kind: "deny",
+    reason,
+    info: {
+      name: APPROVAL_ERROR_NAME,
+      code
+    }
+  };
+}
+function isUnclassifiedCancellation(error, signal) {
+  if (errorInfo(error) !== void 0) return false;
+  try {
+    return error === signal.reason || error instanceof Error && error.name === "AbortError";
+  } catch {
+    return false;
+  }
+}
+function cancellationErrorResult(error, bodyInvoked) {
+  if (isMessagelessObject(error)) return bodyInvoked ? toolAbortedResult() : toolAbortedBeforeDispatchResult();
+  return toolErrorResult(error, {
+    name: "AbortError",
+    code: bodyInvoked ? TOOL_ABORTED : TOOL_ABORTED_BEFORE_DISPATCH
+  });
+}
+function isMessagelessObject(error) {
+  try {
+    return typeof error === "object" && error !== null && !(error instanceof Error) && !("message" in error && typeof error.message === "string");
+  } catch {
+    return false;
+  }
+}
+function createExecutionToken() {
+  return Symbol("dsh.tool.execution");
+}
+function toolErrorResult(error, info = errorInfo(error)) {
+  const message = errorMessage(error);
+  return {
+    content: [{
+      type: "text",
+      text: `Error: ${message}`
+    }],
+    isError: true,
+    error: {
+      message,
+      ...info ? { info } : {}
+    }
+  };
+}
+function isAborted(signal) {
+  return signal.aborted;
+}
+function fuseToolSignals(caller, wrapper) {
+  if (caller === wrapper) return {
+    signal: caller,
+    dispose() {
+    }
+  };
+  const controller = new AbortController();
+  let listening = false;
+  const dispose = () => {
+    if (!listening) return;
+    listening = false;
+    caller.removeEventListener("abort", abortFromCaller);
+    wrapper.removeEventListener("abort", abortFromWrapper);
+  };
+  const abortFrom = (source) => {
+    const reason = source.reason;
+    controller.abort(reason);
+    dispose();
+  };
+  const abortFromCaller = () => {
+    abortFrom(caller);
+  };
+  const abortFromWrapper = () => {
+    abortFrom(wrapper);
+  };
+  if (wrapper.aborted) abortFromWrapper();
+  else if (caller.aborted) abortFromCaller();
+  else {
+    listening = true;
+    caller.addEventListener("abort", abortFromCaller, { once: true });
+    wrapper.addEventListener("abort", abortFromWrapper, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    dispose
+  };
+}
+function toolAbortedResult(prior) {
+  const additionalContexts = prior?.additionalContexts ?? [];
+  return {
+    content: [{
+      type: "text",
+      text: "Error: tool call aborted"
+    }],
+    isError: true,
+    error: {
+      message: "tool call aborted",
+      info: {
+        name: "AbortError",
+        code: TOOL_ABORTED
+      }
+    },
+    ...additionalContexts.length > 0 ? { additionalContexts } : {}
+  };
+}
+function toolAbortedBeforeDispatchResult(prior) {
+  const additionalContexts = prior?.additionalContexts ?? [];
+  return {
+    content: [{
+      type: "text",
+      text: "Error: tool call aborted before dispatch"
+    }],
+    isError: true,
+    error: {
+      message: "tool call aborted before dispatch",
+      info: {
+        name: "AbortError",
+        code: TOOL_ABORTED_BEFORE_DISPATCH
+      }
+    },
+    ...additionalContexts.length > 0 ? { additionalContexts } : {}
+  };
+}
+
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.3.0-rc.4_b8a041d0a9a8edd41f3c232aa289eade/node_modules/@deepseek-ai/dsh-tools/lib/index.js
+import { Service as Service2 } from "@deepseek-ai/cordis";
+
+// ../../node_modules/.pnpm/@deepseek-ai+cosmokit@1.10.1/node_modules/@deepseek-ai/cosmokit/lib/index.js
+function isNullable(value) {
+  return value === null || value === void 0;
+}
+function isPlainObject(data) {
+  return data && typeof data === "object" && !Array.isArray(data);
+}
+function filterKeys(object, filter) {
+  return Object.fromEntries(Object.entries(object).filter(([key, value]) => filter(key, value)));
+}
+function mapValues(object, transform) {
+  return Object.fromEntries(Object.entries(object).map(([key, value]) => [key, transform(value, key)]));
+}
+function pick(source, keys, forced) {
+  if (!keys) return { ...source };
+  const result2 = {};
+  for (const key of keys) if (forced || source[key] !== void 0) result2[key] = source[key];
+  return result2;
+}
+var write = Symbol.for("cosmokit.volatile.write");
+function snapshot(value, ancestors = /* @__PURE__ */ new Set()) {
+  if (typeof value === "function") throw new TypeError("volatile config cannot contain functions");
+  if (value === null || typeof value !== "object") return value;
+  if (ancestors.has(value)) throw new TypeError("volatile config cannot contain cycles");
+  ancestors.add(value);
+  try {
+    if (Array.isArray(value)) return Object.freeze(value.map((item) => snapshot(item, ancestors)));
+    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) throw new TypeError("volatile config objects must be plain objects or arrays");
+    return Object.freeze(Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item, ancestors)])));
+  } finally {
+    ancestors.delete(value);
+  }
+}
+function createVolatile(value) {
+  let current = snapshot(value);
+  return Object.freeze({
+    get: () => current,
+    [write]: (value2) => {
+      current = value2;
+    }
+  });
+}
+function isVolatile(value) {
+  return typeof value === "object" && value !== null && write in value;
+}
+function is(type, value) {
+  if (arguments.length === 1) return (value2) => is(type, value2);
+  return type in globalThis && value instanceof globalThis[type] || Object.prototype.toString.call(value).slice(8, -1) === type;
+}
+function isArrayBufferLike(value) {
+  return is("ArrayBuffer", value) || is("SharedArrayBuffer", value);
+}
+function isArrayBufferSource(value) {
+  return isArrayBufferLike(value) || ArrayBuffer.isView(value);
+}
+var Binary;
+(function(Binary2) {
+  Binary2.is = isArrayBufferLike;
+  Binary2.isSource = isArrayBufferSource;
+  function fromSource(source) {
+    if (ArrayBuffer.isView(source)) return source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
+    else return source;
+  }
+  Binary2.fromSource = fromSource;
+  function toBase64(source) {
+    source = fromSource(source);
+    if (typeof Buffer !== "undefined") return Buffer.from(source).toString("base64");
+    let binary = "";
+    const bytes = new Uint8Array(source);
+    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+  Binary2.toBase64 = toBase64;
+  function fromBase64(source) {
+    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source, "base64"));
+    return Uint8Array.from(atob(source), (c) => c.charCodeAt(0));
+  }
+  Binary2.fromBase64 = fromBase64;
+  function toHex(source) {
+    source = fromSource(source);
+    if (typeof Buffer !== "undefined") return Buffer.from(source).toString("hex");
+    return Array.from(new Uint8Array(source), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  Binary2.toHex = toHex;
+  function fromHex(source) {
+    if (typeof Buffer !== "undefined") return fromSource(Buffer.from(source, "hex"));
+    const hex = source.length % 2 === 0 ? source : source.slice(0, source.length - 1);
+    const buffer = [];
+    for (let i = 0; i < hex.length; i += 2) buffer.push(parseInt(`${hex[i]}${hex[i + 1]}`, 16));
+    return Uint8Array.from(buffer).buffer;
+  }
+  Binary2.fromHex = fromHex;
+})(Binary || (Binary = {}));
+var base64ToArrayBuffer = Binary.fromBase64;
+var arrayBufferToBase64 = Binary.toBase64;
+var hexToArrayBuffer = Binary.fromHex;
+var arrayBufferToHex = Binary.toHex;
+function clone(source, refs = /* @__PURE__ */ new Map()) {
+  if (!source || typeof source !== "object") return source;
+  if (is("Date", source)) return new Date(source.valueOf());
+  if (is("RegExp", source)) return new RegExp(source.source, source.flags);
+  if (isArrayBufferLike(source)) return source.slice(0);
+  if (ArrayBuffer.isView(source)) return source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
+  const cached = refs.get(source);
+  if (cached) return cached;
+  if (Array.isArray(source)) {
+    const result3 = [];
+    refs.set(source, result3);
+    source.forEach((value, index) => {
+      result3[index] = Reflect.apply(clone, null, [value, refs]);
+    });
+    return result3;
+  }
+  const result2 = Object.create(Object.getPrototypeOf(source));
+  refs.set(source, result2);
+  for (const key of Reflect.ownKeys(source)) {
+    const descriptor = { ...Reflect.getOwnPropertyDescriptor(source, key) };
+    if ("value" in descriptor) descriptor.value = Reflect.apply(clone, null, [descriptor.value, refs]);
+    Reflect.defineProperty(result2, key, descriptor);
+  }
+  return result2;
+}
+function deepEqual(a, b, strict) {
+  const ancestors = /* @__PURE__ */ new Set();
+  function compare(a2, b2) {
+    if (a2 === b2) return true;
+    if (isVolatile(a2) || isVolatile(b2)) return isVolatile(a2) && isVolatile(b2);
+    if (!strict && isNullable(a2) && isNullable(b2)) return true;
+    if (typeof a2 !== typeof b2 || typeof a2 !== "object" || !a2 || !b2) return false;
+    if (ancestors.has(a2)) return false;
+    function check(test, then) {
+      return test(a2) ? test(b2) ? then(a2, b2) : false : test(b2) ? false : void 0;
+    }
+    ancestors.add(a2);
+    try {
+      return check(Array.isArray, (a3, b3) => {
+        if (a3.length !== b3.length) return false;
+        for (let index = 0; index < a3.length; index++) if (!compare(a3[index], b3[index])) return false;
+        return true;
+      }) ?? check(is("Date"), (a3, b3) => a3.valueOf() === b3.valueOf()) ?? check(is("URL"), (a3, b3) => a3.href === b3.href) ?? check(is("RegExp"), (a3, b3) => a3.source === b3.source && a3.flags === b3.flags) ?? check(isArrayBufferLike, (a3, b3) => {
+        if (a3.byteLength !== b3.byteLength) return false;
+        const viewA = new Uint8Array(a3);
+        const viewB = new Uint8Array(b3);
+        for (let i = 0; i < viewA.length; i++) if (viewA[i] !== viewB[i]) return false;
+        return true;
+      }) ?? ((!strict || [a2, b2].every((value) => Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) && Object.keys({
+        ...a2,
+        ...b2
+      }).every((key) => compare(a2[key], b2[key])));
+    } finally {
+      ancestors.delete(a2);
+    }
+  }
+  return compare(a, b);
+}
+var Time;
+(function(Time2) {
+  Time2.millisecond = 1;
+  Time2.second = 1e3;
+  Time2.minute = Time2.second * 60;
+  Time2.hour = Time2.minute * 60;
+  Time2.day = Time2.hour * 24;
+  Time2.week = Time2.day * 7;
+  let timezoneOffset = (/* @__PURE__ */ new Date()).getTimezoneOffset();
+  function setTimezoneOffset(offset) {
+    timezoneOffset = offset;
+  }
+  Time2.setTimezoneOffset = setTimezoneOffset;
+  function getTimezoneOffset() {
+    return timezoneOffset;
+  }
+  Time2.getTimezoneOffset = getTimezoneOffset;
+  function getDateNumber(date2 = /* @__PURE__ */ new Date(), offset) {
+    if (typeof date2 === "number") date2 = new Date(date2);
+    if (offset === void 0) offset = timezoneOffset;
+    return Math.floor((date2.valueOf() / Time2.minute - offset) / 1440);
+  }
+  Time2.getDateNumber = getDateNumber;
+  function fromDateNumber(value, offset) {
+    const date2 = new Date(value * Time2.day);
+    if (offset === void 0) offset = timezoneOffset;
+    return new Date(+date2 + offset * Time2.minute);
+  }
+  Time2.fromDateNumber = fromDateNumber;
+  const numeric = /\d+(?:\.\d+)?/.source;
+  const timeRegExp = new RegExp(`^${[
+    "w(?:eek(?:s)?)?",
+    "d(?:ay(?:s)?)?",
+    "h(?:our(?:s)?)?",
+    "m(?:in(?:ute)?(?:s)?)?",
+    "s(?:ec(?:ond)?(?:s)?)?"
+  ].map((unit) => `(${numeric}${unit})?`).join("")}$`);
+  function parseTime(source) {
+    const capture = timeRegExp.exec(source);
+    if (!capture) return 0;
+    return (parseFloat(capture[1]) * Time2.week || 0) + (parseFloat(capture[2]) * Time2.day || 0) + (parseFloat(capture[3]) * Time2.hour || 0) + (parseFloat(capture[4]) * Time2.minute || 0) + (parseFloat(capture[5]) * Time2.second || 0);
+  }
+  Time2.parseTime = parseTime;
+  function parseDate(date2) {
+    const parsed = parseTime(date2);
+    if (parsed) date2 = Date.now() + parsed;
+    else if (/^\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) date2 = `${(/* @__PURE__ */ new Date()).toLocaleDateString()}-${date2}`;
+    else if (/^\d{1,2}-\d{1,2}-\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) date2 = `${(/* @__PURE__ */ new Date()).getFullYear()}-${date2}`;
+    return date2 ? new Date(date2) : /* @__PURE__ */ new Date();
+  }
+  Time2.parseDate = parseDate;
+  function format(ms) {
+    const abs = Math.abs(ms);
+    if (abs >= Time2.day - Time2.hour / 2) return Math.round(ms / Time2.day) + "d";
+    else if (abs >= Time2.hour - Time2.minute / 2) return Math.round(ms / Time2.hour) + "h";
+    else if (abs >= Time2.minute - Time2.second / 2) return Math.round(ms / Time2.minute) + "m";
+    else if (abs >= Time2.second) return Math.round(ms / Time2.second) + "s";
+    return ms + "ms";
+  }
+  Time2.format = format;
+  function toDigits(source, length = 2) {
+    return source.toString().padStart(length, "0");
+  }
+  Time2.toDigits = toDigits;
+  function template(template2, time = /* @__PURE__ */ new Date()) {
+    return template2.replace("yyyy", time.getFullYear().toString()).replace("yy", time.getFullYear().toString().slice(2)).replace("MM", toDigits(time.getMonth() + 1)).replace("dd", toDigits(time.getDate())).replace("hh", toDigits(time.getHours())).replace("mm", toDigits(time.getMinutes())).replace("ss", toDigits(time.getSeconds())).replace("SSS", toDigits(time.getMilliseconds(), 3));
+  }
+  Time2.template = template;
+})(Time || (Time = {}));
+
+// ../../node_modules/.pnpm/@deepseek-ai+schemastery@3.20.1/node_modules/@deepseek-ai/schemastery/lib/index.mjs
+var kSchema = Symbol.for("schemastery");
+var kValidationError = Symbol.for("ValidationError");
+globalThis.__schemastery_index__ ??= 0;
+globalThis.__schemastery_refs__ = void 0;
+var ValidationError = class extends TypeError {
+  options;
+  name = "ValidationError";
+  constructor(message, options) {
+    let prefix = "$";
+    for (const segment of options.path || []) if (typeof segment === "string") prefix += "." + segment;
+    else if (typeof segment === "number") prefix += "[" + segment + "]";
+    else if (typeof segment === "symbol") prefix += `[Symbol(${segment.toString()})]`;
+    if (prefix.startsWith(".")) prefix = prefix.slice(1);
+    super((prefix === "$" ? "" : `${prefix} `) + message);
+    this.options = options;
+  }
+  static is(error) {
+    return !!error?.[kValidationError];
+  }
+};
+Object.defineProperty(ValidationError.prototype, kValidationError, { value: true });
+var Schema = function(options) {
+  const schema = function(data, options2 = {}) {
+    return Schema.resolve(data, schema, options2)[0];
+  };
+  if (options.refs) {
+    const refs = mapValues(options.refs, (options2) => new Schema(options2));
+    const getRef = (uid) => refs[uid];
+    for (const key in refs) {
+      const options2 = refs[key];
+      options2.sKey = getRef(options2.sKey);
+      options2.inner = getRef(options2.inner);
+      options2.list = options2.list && options2.list.map(getRef);
+      options2.dict = options2.dict && mapValues(options2.dict, getRef);
+    }
+    return refs[options.uid];
+  }
+  Object.assign(schema, options);
+  if (typeof schema.callback === "string") try {
+    schema.callback = new Function("return " + schema.callback)();
+  } catch {
+  }
+  Object.defineProperty(schema, "uid", { value: globalThis.__schemastery_index__++ });
+  Object.setPrototypeOf(schema, Schema.prototype);
+  schema.meta ||= {};
+  schema.toString = schema.toString.bind(schema);
+  return schema;
+};
+Schema.prototype = Object.create(Function.prototype);
+Schema.prototype[kSchema] = true;
+Object.defineProperty(Schema.prototype, "~standard", { get() {
+  return {
+    version: 1,
+    vendor: "schemastery",
+    validate: (value) => {
+      try {
+        return { value: Schema.resolve(value, this, {})[0] };
+      } catch (error) {
+        if (ValidationError.is(error)) return { issues: [{
+          message: error.message,
+          path: error.options.path
+        }] };
+        throw error;
+      }
+    }
+  };
+} });
+Schema.ValidationError = ValidationError;
+Schema.prototype.toJSON = function toJSON() {
+  if (globalThis.__schemastery_refs__) {
+    globalThis.__schemastery_refs__[this.uid] ??= JSON.parse(JSON.stringify({ ...this }));
+    return this.uid;
+  }
+  globalThis.__schemastery_refs__ = { [this.uid]: { ...this } };
+  globalThis.__schemastery_refs__[this.uid] = JSON.parse(JSON.stringify({ ...this }));
+  const result2 = {
+    uid: this.uid,
+    refs: globalThis.__schemastery_refs__
+  };
+  globalThis.__schemastery_refs__ = void 0;
+  return result2;
+};
+Schema.prototype.set = function set(key, value) {
+  this.dict[key] = value;
+  return this;
+};
+Schema.prototype.push = function push(value) {
+  this.list.push(value);
+  return this;
+};
+function mergeDesc(original, messages) {
+  const result2 = typeof original === "string" ? { "": original } : { ...original };
+  for (const locale in messages) {
+    const value = messages[locale];
+    if (value?.$description || value?.$desc) result2[locale] = value.$description || value.$desc;
+    else if (typeof value === "string") result2[locale] = value;
+  }
+  return result2;
+}
+function getInner(value) {
+  return value?.$value ?? value?.$inner;
+}
+function extractKeys(data) {
+  return filterKeys(data ?? {}, (key) => !key.startsWith("$"));
+}
+Schema.prototype.i18n = function i18n(messages) {
+  const schema = Schema(this);
+  const desc = mergeDesc(schema.meta.description, messages);
+  if (Object.keys(desc).length) schema.meta.description = desc;
+  if (schema.dict) schema.dict = mapValues(schema.dict, (inner, key) => {
+    return inner.i18n(mapValues(messages, (data) => getInner(data)?.[key] ?? data?.[key]));
+  });
+  if (schema.list) schema.list = schema.list.map((inner, index) => {
+    return inner.i18n(mapValues(messages, (data = {}) => {
+      if (Array.isArray(getInner(data))) return getInner(data)[index];
+      if (Array.isArray(data)) return data[index];
+      return extractKeys(data);
+    }));
+  });
+  if (schema.inner) schema.inner = schema.inner.i18n(mapValues(messages, (data) => {
+    if (getInner(data)) return getInner(data);
+    return extractKeys(data);
+  }));
+  if (schema.sKey) schema.sKey = schema.sKey.i18n(mapValues(messages, (data) => data?.$key));
+  return schema;
+};
+Schema.prototype.extra = function extra(key, value) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+};
+for (const key of [
+  "required",
+  "disabled",
+  "collapse",
+  "hidden",
+  "loose"
+]) Object.assign(Schema.prototype, { [key](value = true) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+} });
+Schema.prototype.deprecated = function deprecated() {
+  const schema = Schema(this);
+  schema.meta.badges ||= [];
+  schema.meta.badges.push({
+    text: "deprecated",
+    type: "danger"
+  });
+  return schema;
+};
+Schema.prototype.experimental = function experimental() {
+  const schema = Schema(this);
+  schema.meta.badges ||= [];
+  schema.meta.badges.push({
+    text: "experimental",
+    type: "warning"
+  });
+  return schema;
+};
+Schema.prototype.pattern = function pattern(regexp) {
+  const schema = Schema(this);
+  const pattern2 = pick(regexp, ["source", "flags"]);
+  schema.meta = {
+    ...schema.meta,
+    pattern: pattern2
+  };
+  return schema;
+};
+Schema.prototype.simplify = function simplify(value) {
+  if (isVolatile(value)) value = value.get();
+  if (deepEqual(value, this.meta.default, this.type === "dict")) return null;
+  if (isNullable(value)) return value;
+  if (this.type === "object" || this.type === "dict") {
+    const result2 = {};
+    for (const key in value) {
+      const item = (this.type === "object" ? this.dict[key] : this.inner)?.simplify(value[key]);
+      if (this.type === "dict" || !isNullable(item)) result2[key] = item;
+    }
+    if (deepEqual(result2, this.meta.default, this.type === "dict")) return null;
+    return result2;
+  } else if (this.type === "array" || this.type === "tuple") {
+    const result2 = [];
+    value.forEach((value2, index) => {
+      const schema = this.type === "array" ? this.inner : this.list[index];
+      const item = schema ? schema.simplify(value2) : value2;
+      result2.push(item);
+    });
+    return result2;
+  } else if (this.type === "intersect") {
+    const result2 = {};
+    for (const item of this.list) Object.assign(result2, item.simplify(value));
+    return result2;
+  } else if (this.type === "union") for (const schema of this.list) try {
+    Schema.resolve(value, schema, {});
+    return schema.simplify(value);
+  } catch {
+  }
+  return value;
+};
+Schema.prototype.toString = function toString(inline) {
+  return formatters[this.type]?.(this, inline) ?? `Schema<${this.type}>`;
+};
+Schema.prototype.role = function role(role, extra2) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    role,
+    extra: extra2
+  };
+  return schema;
+};
+for (const key of [
+  "default",
+  "link",
+  "comment",
+  "description",
+  "max",
+  "min",
+  "step"
+]) Object.assign(Schema.prototype, { [key](value) {
+  const schema = Schema(this);
+  schema.meta = {
+    ...schema.meta,
+    [key]: value
+  };
+  return schema;
+} });
+Schema.prototype.volatile = function volatile() {
+  if (this.meta.volatile) throw new TypeError("volatile schema is already wrapped");
+  return this.extra("volatile", true);
+};
+var resolvers = {};
+var checkedVolatile = Symbol("checked-volatile-schema");
+function validateVolatileSchema(schema, path = [], blocked = false, seen = /* @__PURE__ */ new Map()) {
+  const states = seen.get(schema) ?? /* @__PURE__ */ new Set();
+  if (states.has(blocked)) return;
+  states.add(blocked);
+  seen.set(schema, states);
+  if (schema.meta?.volatile && blocked) throw new ValidationError("volatile fields require a fixed object path without an enclosing volatile field", { path });
+  const nested = blocked || !!schema.meta?.volatile;
+  if (schema.dict) for (const [key, child] of Object.entries(schema.dict)) validateVolatileSchema(child, [...path, key], nested, seen);
+  if (schema.sKey) validateVolatileSchema(schema.sKey, [...path, "<key>"], true, seen);
+  if (schema.inner && (schema.type !== "lazy" || schema.inner[kSchema])) validateVolatileSchema(schema.inner, [...path, "*"], true, seen);
+  if (schema.list) for (let index = 0; index < schema.list.length; index++) validateVolatileSchema(schema.list[index], [...path, String(index)], true, seen);
+}
+Schema.extend = function extend(type, resolve5) {
+  resolvers[type] = resolve5;
+};
+Schema.resolve = function resolve2(data, schema, options = {}, strict = false) {
+  if (!schema) return [data];
+  if (!options[checkedVolatile]) {
+    validateVolatileSchema(schema, options.path);
+    options = {
+      ...options,
+      [checkedVolatile]: true
+    };
+  }
+  if (schema.meta?.volatile) {
+    const inner = Schema(schema);
+    inner.meta = {
+      ...schema.meta,
+      volatile: false
+    };
+    const [value, adapted] = Schema.resolve(data, inner, options, strict);
+    try {
+      return [createVolatile(value), adapted];
+    } catch (error) {
+      throw new ValidationError(error instanceof Error ? error.message : String(error), options);
+    }
+  }
+  if (options.ignore?.(data, schema)) return [data];
+  if (isNullable(data) && schema.type !== "lazy") {
+    if (schema.meta.required) throw new ValidationError(`missing required value`, options);
+    let current = schema;
+    let fallback = schema.meta.default;
+    while (current?.type === "intersect" && isNullable(fallback)) {
+      current = current.list[0];
+      fallback = current?.meta.default;
+    }
+    if (isNullable(fallback)) return [data];
+    data = clone(fallback);
+  }
+  const callback = resolvers[schema.type];
+  if (!callback) throw new ValidationError(`unsupported type "${schema.type}"`, options);
+  try {
+    return callback(data, schema, options, strict);
+  } catch (error) {
+    if (!schema.meta.loose) throw error;
+    return [schema.meta.default];
+  }
+};
+Schema.from = function from(source) {
+  if (isNullable(source)) return Schema.any();
+  else if ([
+    "string",
+    "number",
+    "boolean"
+  ].includes(typeof source)) return Schema.const(source).required();
+  else if (source[kSchema]) return source;
+  else if (typeof source === "function") switch (source) {
+    case String:
+      return Schema.string().required();
+    case Number:
+      return Schema.number().required();
+    case Boolean:
+      return Schema.boolean().required();
+    case Function:
+      return Schema.function().required();
+    default:
+      return Schema.is(source).required();
+  }
+  else throw new TypeError(`cannot infer schema from ${source}`);
+};
+Schema.lazy = function lazy(builder) {
+  const toJSON2 = () => {
+    if (!schema.inner[kSchema]) {
+      schema.inner = schema.builder();
+      schema.inner.meta = {
+        ...schema.meta,
+        ...schema.inner.meta
+      };
+    }
+    return schema.inner.toJSON();
+  };
+  const schema = new Schema({
+    type: "lazy",
+    builder,
+    inner: { toJSON: toJSON2 }
+  });
+  return schema;
+};
+Schema.natural = function natural() {
+  return Schema.number().step(1).min(0);
+};
+Schema.percent = function percent() {
+  return Schema.number().step(0.01).min(0).max(1).role("slider");
+};
+Schema.date = function date() {
+  return Schema.union([Schema.is(Date), Schema.transform(Schema.string().role("datetime"), (value, options) => {
+    const date2 = new Date(value);
+    if (isNaN(+date2)) throw new ValidationError(`invalid date "${value}"`, options);
+    return date2;
+  }, true)]);
+};
+Schema.regExp = function regExp(flag = "") {
+  return Schema.union([Schema.is(RegExp), Schema.transform(Schema.string().role("regexp", { flag }), (value, options) => {
+    try {
+      return new RegExp(value, flag);
+    } catch (e) {
+      throw new ValidationError(e.message, options);
+    }
+  }, true)]);
+};
+Schema.arrayBuffer = function arrayBuffer(encoding) {
+  return Schema.union([
+    Schema.is(ArrayBuffer),
+    Schema.is(SharedArrayBuffer),
+    Schema.transform(Schema.any(), (value, options) => {
+      if (Binary.isSource(value)) return Binary.fromSource(value);
+      throw new ValidationError(`expected ArrayBufferSource but got ${value}`, options);
+    }, true),
+    ...encoding ? [Schema.transform(Schema.string(), (value, options) => {
+      try {
+        return encoding === "base64" ? Binary.fromBase64(value) : Binary.fromHex(value);
+      } catch (e) {
+        throw new ValidationError(e.message, options);
+      }
+    }, true)] : []
+  ]);
+};
+Schema.extend("lazy", (data, schema, options, strict) => {
+  if (!schema.inner[kSchema]) {
+    schema.inner = schema.builder();
+    schema.inner.meta = {
+      ...schema.meta,
+      ...schema.inner.meta
+    };
+    validateVolatileSchema(schema.inner, options.path, true);
+  }
+  return Schema.resolve(data, schema.inner, options, strict);
+});
+Schema.extend("any", (data) => {
+  return [data];
+});
+Schema.extend("never", (data, _, options) => {
+  throw new ValidationError(`expected nullable but got ${data}`, options);
+});
+Schema.extend("const", (data, { value }, options) => {
+  if (deepEqual(data, value)) return [value];
+  throw new ValidationError(`expected ${value} but got ${data}`, options);
+});
+function checkWithinRange(data, meta, description, options, skipMin = false) {
+  const { max = Infinity, min = -Infinity } = meta;
+  if (data > max) throw new ValidationError(`expected ${description} <= ${max} but got ${data}`, options);
+  if (data < min && !skipMin) throw new ValidationError(`expected ${description} >= ${min} but got ${data}`, options);
+}
+Schema.extend("string", (data, { meta }, options) => {
+  if (typeof data !== "string") throw new ValidationError(`expected string but got ${data}`, options);
+  if (meta.pattern) {
+    const regexp = new RegExp(meta.pattern.source, meta.pattern.flags);
+    if (!regexp.test(data)) throw new ValidationError(`expect string to match regexp ${regexp}`, options);
+  }
+  checkWithinRange(data.length, meta, "string length", options);
+  return [data];
+});
+function decimalShift(data, digits) {
+  const str = data.toString();
+  if (str.includes("e")) return data * Math.pow(10, digits);
+  const index = str.indexOf(".");
+  if (index === -1) return data * Math.pow(10, digits);
+  const frac = str.slice(index + 1);
+  const integer = str.slice(0, index);
+  if (frac.length <= digits) return +(integer + frac.padEnd(digits, "0"));
+  return +(integer + frac.slice(0, digits) + "." + frac.slice(digits));
+}
+function isMultipleOf(data, min, step) {
+  step = Math.abs(step);
+  if (!/^\d+\.\d+$/.test(step.toString())) return (data - min) % step === 0;
+  const index = step.toString().indexOf(".");
+  const digits = step.toString().slice(index + 1).length;
+  return Math.abs(decimalShift(data, digits) - decimalShift(min, digits)) % decimalShift(step, digits) === 0;
+}
+Schema.extend("number", (data, { meta }, options) => {
+  if (typeof data !== "number") throw new ValidationError(`expected number but got ${data}`, options);
+  checkWithinRange(data, meta, "number", options);
+  const { step } = meta;
+  if (step && !isMultipleOf(data, meta.min ?? 0, step)) throw new ValidationError(`expected number multiple of ${step} but got ${data}`, options);
+  return [data];
+});
+Schema.extend("boolean", (data, _, options) => {
+  if (typeof data === "boolean") return [data];
+  throw new ValidationError(`expected boolean but got ${data}`, options);
+});
+Schema.extend("bitset", (data, { bits, meta }, options) => {
+  let value = 0, keys = [];
+  if (typeof data === "number") {
+    value = data;
+    for (const key in bits) if (data & bits[key]) keys.push(key);
+  } else if (Array.isArray(data)) {
+    keys = data;
+    for (const key of keys) {
+      if (typeof key !== "string") throw new ValidationError(`expected string but got ${key}`, options);
+      if (key in bits) value |= bits[key];
+    }
+  } else throw new ValidationError(`expected number or array but got ${data}`, options);
+  if (value === meta.default) return [value];
+  return [value, keys];
+});
+Schema.extend("function", (data, _, options) => {
+  if (typeof data === "function") return [data];
+  throw new ValidationError(`expected function but got ${data}`, options);
+});
+Schema.extend("is", (data, { constructor }, options) => {
+  if (typeof constructor === "function") {
+    if (data instanceof constructor) return [data];
+    throw new ValidationError(`expected ${constructor.name} but got ${data}`, options);
+  } else {
+    if (isNullable(data)) throw new ValidationError(`expected ${constructor} but got ${data}`, options);
+    let prototype = Object.getPrototypeOf(data);
+    while (prototype) {
+      if (prototype.constructor?.name === constructor) return [data];
+      prototype = Object.getPrototypeOf(prototype);
+    }
+    throw new ValidationError(`expected ${constructor} but got ${data}`, options);
+  }
+});
+function property(data, key, schema, options) {
+  try {
+    const [value, adapted] = Schema.resolve(data[key], schema, {
+      ...options,
+      path: [...options.path || [], key]
+    });
+    if (adapted !== void 0) data[key] = adapted;
+    return value;
+  } catch (e) {
+    if (!options?.autofix) throw e;
+    delete data[key];
+    return schema.meta.volatile ? createVolatile(schema.meta.default) : schema.meta.default;
+  }
+}
+Schema.extend("array", (data, { inner, meta }, options) => {
+  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
+  checkWithinRange(data.length, meta, "array length", options, !isNullable(inner.meta.default));
+  return [data.map((_, index) => property(data, index, inner, options))];
+});
+Schema.extend("dict", (data, { inner, sKey }, options, strict) => {
+  if (!isPlainObject(data)) throw new ValidationError(`expected object but got ${data}`, options);
+  const result2 = {};
+  for (const key in data) {
+    let rKey;
+    try {
+      rKey = Schema.resolve(key, sKey, options)[0];
+    } catch (error) {
+      if (strict) continue;
+      throw error;
+    }
+    result2[rKey] = property(data, key, inner, options);
+    data[rKey] = data[key];
+    if (key !== rKey) delete data[key];
+  }
+  return [result2];
+});
+Schema.extend("tuple", (data, { list }, options, strict) => {
+  if (!Array.isArray(data)) throw new ValidationError(`expected array but got ${data}`, options);
+  const result2 = list.map((inner, index) => property(data, index, inner, options));
+  if (strict) return [result2];
+  result2.push(...data.slice(list.length));
+  return [result2];
+});
+function merge(result2, data) {
+  for (const key in data) {
+    if (key in result2) continue;
+    result2[key] = data[key];
+  }
+}
+Schema.extend("object", (data, { dict }, options, strict) => {
+  if (!isPlainObject(data)) throw new ValidationError(`expected object but got ${data}`, options);
+  const result2 = {};
+  for (const key in dict) {
+    const value = property(data, key, dict[key], options);
+    if (!isNullable(value) || key in data) result2[key] = value;
+  }
+  if (!strict) merge(result2, data);
+  return [result2];
+});
+Schema.extend("union", (data, { list, toString: toString2 }, options, strict) => {
+  const messages = [];
+  for (const inner of list) try {
+    return Schema.resolve(data, inner, options, strict);
+  } catch (error) {
+    messages.push(error);
+  }
+  throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+});
+Schema.extend("intersect", (data, { list, toString: toString2 }, options, strict) => {
+  if (!list.length) return [data];
+  let result2;
+  for (const inner of list) {
+    const value = Schema.resolve(data, inner, options, true)[0];
+    if (isNullable(value)) continue;
+    if (isNullable(result2)) result2 = value;
+    else if (typeof result2 !== typeof value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+    else if (typeof value === "object") merge(result2 ??= {}, value);
+    else if (result2 !== value) throw new ValidationError(`expected ${toString2()} but got ${JSON.stringify(data)}`, options);
+  }
+  if (!strict && isPlainObject(data)) merge(result2, data);
+  return [result2];
+});
+Schema.extend("transform", (data, { inner, callback, preserve }, options) => {
+  const [result2, adapted = data] = Schema.resolve(data, inner, options, true);
+  if (preserve) return [callback(result2)];
+  else return [callback(result2), callback(adapted)];
+});
+var formatters = {};
+function defineMethod(name2, keys, format) {
+  formatters[name2] = format;
+  Object.assign(Schema, { [name2](...args) {
+    const schema = new Schema({ type: name2 });
+    keys.forEach((key, index) => {
+      switch (key) {
+        case "sKey":
+          schema.sKey = args[index] ?? Schema.string();
+          break;
+        case "inner":
+          schema.inner = Schema.from(args[index]);
+          break;
+        case "list":
+          schema.list = args[index].map(Schema.from);
+          break;
+        case "dict":
+          schema.dict = mapValues(args[index], Schema.from);
+          break;
+        case "bits":
+          schema.bits = {};
+          for (const key2 in args[index]) {
+            if (typeof args[index][key2] !== "number") continue;
+            schema.bits[key2] = args[index][key2];
+          }
+          break;
+        case "callback": {
+          const callback = schema.callback = args[index];
+          callback["toJSON"] ||= () => callback.toString();
+          break;
+        }
+        case "constructor": {
+          const constructor = schema.constructor = args[index];
+          if (typeof constructor === "function") constructor["toJSON"] ||= () => constructor["name"];
+          break;
+        }
+        default:
+          schema[key] = args[index];
+      }
+    });
+    if (name2 === "object" || name2 === "dict") schema.meta.default = {};
+    else if (name2 === "array" || name2 === "tuple") schema.meta.default = [];
+    else if (name2 === "bitset") schema.meta.default = 0;
+    return schema;
+  } });
+}
+defineMethod("is", ["constructor"], ({ constructor }) => {
+  if (typeof constructor === "function") return constructor.name;
+  else return constructor;
+});
+defineMethod("any", [], () => "any");
+defineMethod("never", [], () => "never");
+defineMethod("const", ["value"], ({ value }) => typeof value === "string" ? JSON.stringify(value) : value);
+defineMethod("string", [], () => "string");
+defineMethod("number", [], () => "number");
+defineMethod("boolean", [], () => "boolean");
+defineMethod("bitset", ["bits"], () => "bitset");
+defineMethod("function", [], () => "function");
+defineMethod("array", ["inner"], ({ inner }) => `${inner.toString(true)}[]`);
+defineMethod("dict", ["inner", "sKey"], ({ inner, sKey }) => `{ [key: ${sKey.toString()}]: ${inner.toString()} }`);
+defineMethod("tuple", ["list"], ({ list }) => `[${list.map((inner) => inner.toString()).join(", ")}]`);
+defineMethod("object", ["dict"], ({ dict }) => {
+  if (Object.keys(dict).length === 0) return "{}";
+  return `{ ${Object.entries(dict).map(([key, inner]) => {
+    return `${key}${inner.meta.required ? "" : "?"}: ${inner.toString()}`;
+  }).join(", ")} }`;
+});
+defineMethod("union", ["list"], ({ list }, inline) => {
+  const result2 = list.map(({ toString: format }) => format()).join(" | ");
+  return inline ? `(${result2})` : result2;
+});
+defineMethod("intersect", ["list"], ({ list }) => {
+  return `${list.map((inner) => inner.toString(true)).join(" & ")}`;
+});
+defineMethod("transform", [
+  "inner",
+  "callback",
+  "preserve"
+], ({ inner }, isInner) => inner.toString(isInner));
+
+// ../../node_modules/.pnpm/@deepseek-ai+dsh-tools@0.3.0-rc.4_b8a041d0a9a8edd41f3c232aa289eade/node_modules/@deepseek-ai/dsh-tools/lib/index.js
+import { HarnessError as HarnessError2 } from "@deepseek-ai/dsh-llm";
 var ANNOTATION_KEYS = [
   "description",
   "title",
@@ -2210,7 +4221,7 @@ function parameterSchemaSpecToJsonSchema(spec) {
   assertSupportedJsonSchema(schema);
   return schema;
 }
-var ToolArgsError = class extends HarnessError {
+var ToolArgsError = class extends HarnessError2 {
   /** Individual violations in schema-walk order. */
   violations;
   constructor(violations) {
@@ -2222,6 +4233,7 @@ var ToolArgsError = class extends HarnessError {
 function defineTool(options) {
   const userExecute = options.execute;
   const userFinalizeContent = options.finalizeContent;
+  const userProjectContent = options.projectContent;
   const userRender = options.output.render;
   const userPresentationMeta = options.output.presentationMeta;
   const userPresentCall = options.presentCall;
@@ -2244,13 +4256,17 @@ function defineTool(options) {
         return userPresentationMeta(args, value);
       } } : {}
     },
+    ...options.deferLoading === true ? { deferLoading: options.deferLoading } : {},
     ...options.timeoutMs !== void 0 ? { timeoutMs: options.timeoutMs } : {},
+    ...options.guidance !== void 0 ? { guidance: options.guidance } : {},
+    ...options.host !== void 0 ? { host: options.host } : {},
     async execute(args, exec) {
       const violations = validate(args);
       if (violations.length > 0) throw new ToolArgsError(violations);
       return userExecute(args, exec);
     }
   };
+  if (userProjectContent) tool.projectContent = (exec, result2) => userProjectContent(exec, result2);
   if (userFinalizeContent) tool.finalizeContent = (exec, result2) => userFinalizeContent(exec, result2);
   if (userPresentCall) tool.presentCall = (args) => {
     if (validate(args).length > 0) return void 0;
@@ -2266,1296 +4282,198 @@ function defineTool(options) {
   };
   return tool;
 }
-var RUN_CODE_NAME = "run_code";
-var TYPESCRIPT_FLAVOR = {
-  description: "Execute a TypeScript program against the available tools. Takes two required arguments: `code`, the BODY of an async function (erasable syntax only; top-level `await` and `return` work), and `description`, a short summary of what the program does. Call tools as `await tools.name(args)` per the declarations in the system prompt. Only what you print or return comes back \u2014 curate it.",
-  codeDescription: "The program: the body of an async TypeScript function."
-};
-var RUN_CODE_FLAVORS = {
-  typescript: TYPESCRIPT_FLAVOR,
-  python: {
-    description: "Execute a Python program against the available tools. Takes two required arguments: `code`, the BODY of an async function (top-level `await` and `return` work), and `description`, a short summary of what the program does. Call tools as `await tools.name(args)` per the declarations in the system prompt. Answer with `print(...)` and/or `return <value>` \u2014 only that comes back, so curate it.",
-    codeDescription: "The program: the body of an async Python function."
-  }
-};
-var RUN_CODE_DESCRIPTION_PARAM_DESCRIPTION = 'Clear, concise description of what this program does in active voice, 5-10 words (shown in the UI). Examples: "Count TODO markers across packages"; "Read failing test and its fixture"; "Rename config key in every cordis.yml".';
-function resolveFlavor(peekRuntime) {
-  const runtime = peekRuntime();
-  if (runtime === void 0) return TYPESCRIPT_FLAVOR;
-  const flavor = RUN_CODE_FLAVORS[runtime.language];
-  if (!Object.hasOwn(RUN_CODE_FLAVORS, runtime.language) || flavor === void 0) {
-    const known = Object.keys(RUN_CODE_FLAVORS).map((name2) => JSON.stringify(name2)).join(", ");
-    throw new Error(`dsh-tools: no run_code schema flavor registered for runtime language ${JSON.stringify(runtime.language)} (known: ${known})`);
-  }
-  return flavor;
-}
-var CodeRunFailedError = class extends HarnessError {
-  constructor(message) {
-    super(message, "CODE_RUN_FAILED");
-    this.name = "CodeRunFailedError";
-  }
-};
-function jsonNormalizeArgs(value) {
-  let snapshot;
-  try {
-    snapshot = snapshotJsonValue(value);
-  } catch (error) {
-    throw new Error(`tool arguments must be lossless JSON: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (snapshot === void 0) throw new Error("tool arguments must be lossless JSON (call the tool with an arguments object, e.g. `{}`)");
-  const logged = snapshotJsonValue(snapshot);
-  if (logged === void 0) throw new Error("tool arguments could not be detached for durable logging");
+function projectToolSchema(definition, detachParameters) {
+  const { name: name2, description, parameters, deferLoading } = definition;
+  const detached = detachParameters ? snapshotJsonValue(parameters) : parameters;
+  if (detached === void 0) throw new Error(`tool "${name2}" parameters must be lossless JSON before schema projection`);
   return {
-    dispatched: snapshot,
-    logged
+    name: name2,
+    description,
+    parameters: detached,
+    ...deferLoading === true ? { deferLoading } : {}
   };
-}
-var JSON_INDENT = "  ";
-var MAX_JSON_INDENT_CHARS = 10;
-function renderJsonValue(value) {
-  const chunks = [];
-  const tasks = [{
-    kind: "value",
-    value,
-    depth: 0,
-    compact: false
-  }];
-  for (let task = tasks.pop(); task !== void 0; task = tasks.pop()) {
-    if (task.kind === "text") {
-      chunks.push(task.text);
-      continue;
-    }
-    const current = task.value;
-    if (current === null || typeof current === "boolean" || typeof current === "number") {
-      chunks.push(String(current));
-      continue;
-    }
-    if (typeof current === "string") {
-      chunks.push(JSON.stringify(current));
-      continue;
-    }
-    const compact = task.compact || (task.depth + 1) * 2 > MAX_JSON_INDENT_CHARS;
-    const childDepth = task.depth + 1;
-    if (Array.isArray(current)) {
-      chunks.push("[");
-      if (current.length === 0) {
-        chunks.push("]");
-        continue;
-      }
-      tasks.push({
-        kind: "text",
-        text: compact ? "]" : `
-${JSON_INDENT.repeat(task.depth)}]`
-      });
-      for (let index = current.length - 1; index >= 0; index--) {
-        const item = current[index];
-        if (item === void 0) throw new Error("cannot render a sparse JSON array");
-        tasks.push({
-          kind: "value",
-          value: item,
-          depth: childDepth,
-          compact
-        });
-        tasks.push({
-          kind: "text",
-          text: compact ? index === 0 ? "" : "," : `${index === 0 ? "\n" : ",\n"}${JSON_INDENT.repeat(childDepth)}`
-        });
-      }
-      continue;
-    }
-    const keys = Object.keys(current);
-    chunks.push("{");
-    if (keys.length === 0) {
-      chunks.push("}");
-      continue;
-    }
-    tasks.push({
-      kind: "text",
-      text: compact ? "}" : `
-${JSON_INDENT.repeat(task.depth)}}`
-    });
-    for (let index = keys.length - 1; index >= 0; index--) {
-      const key = keys[index];
-      if (key === void 0) throw new Error("cannot render a missing JSON object key");
-      const item = current[key];
-      if (item === void 0) throw new Error("cannot render an undefined JSON object property");
-      tasks.push({
-        kind: "value",
-        value: item,
-        depth: childDepth,
-        compact
-      });
-      tasks.push({
-        kind: "text",
-        text: compact ? `${index === 0 ? "" : ","}${JSON.stringify(key)}:` : `${index === 0 ? "\n" : ",\n"}${JSON_INDENT.repeat(childDepth)}${JSON.stringify(key)}: `
-      });
-    }
-  }
-  return chunks.join("");
-}
-function renderValue(value) {
-  return typeof value === "string" ? value : renderJsonValue(value);
-}
-function createRunCodeTool(registry, options) {
-  const { requireRuntime, peekRuntime, maxParallel, shapeDispatchLog } = options;
-  const definition = defineTool({
-    name: RUN_CODE_NAME,
-    description: TYPESCRIPT_FLAVOR.description,
-    parameters: {
-      code: {
-        type: "string",
-        required: true,
-        description: TYPESCRIPT_FLAVOR.codeDescription
-      },
-      description: {
-        type: "string",
-        required: true,
-        description: RUN_CODE_DESCRIPTION_PARAM_DESCRIPTION
-      }
-    },
-    output: {
-      schema: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          logs: {
-            type: "array",
-            required: true,
-            items: { type: "string" }
-          },
-          result: { type: "json" }
-        }
-      },
-      render: (_args, value) => {
-        const rendered = value.result === void 0 ? "" : renderValue(value.result);
-        const parts = [value.logs.join("\n"), rendered].filter((part) => part.length > 0);
-        return [{
-          type: "text",
-          text: parts.length > 0 ? parts.join("\n") : "(run_code completed with no output)"
-        }];
-      }
-    },
-    async execute(args, exec) {
-      if (args.description.trim().length === 0) throw new Error("invalid description: expected a non-empty string");
-      const runtime = requireRuntime();
-      const runController = new AbortController();
-      const onOuterAbort = () => {
-        runController.abort(exec.signal.reason);
-      };
-      exec.signal.addEventListener("abort", onOuterAbort, { once: true });
-      let dispatches = 0;
-      const pendingQueue = [];
-      const inFlight = /* @__PURE__ */ new Set();
-      const logWork = /* @__PURE__ */ new Set();
-      const commitQueue = [];
-      let exclusiveActive = false;
-      let driving = false;
-      let driverRun = Promise.resolve();
-      let wake;
-      const wakeup = () => {
-        const release = wake;
-        wake = void 0;
-        release?.();
-      };
-      const drive = () => {
-        if (driving) return driverRun;
-        driving = true;
-        driverRun = (async () => {
-          try {
-            for (; ; ) {
-              const signal = new Promise((resolve5) => {
-                wake = resolve5;
-              });
-              const commitHead = commitQueue[0];
-              if (commitHead !== void 0 && commitHead.settled) {
-                commitQueue.shift();
-                await commitHead.commit();
-                if (commitHead.mode === "exclusive") exclusiveActive = false;
-                continue;
-              }
-              const head = pendingQueue[0];
-              if (head !== void 0) {
-                if (runController.signal.aborted) {
-                  pendingQueue.shift();
-                  head.abandon();
-                  continue;
-                }
-                const mode = head.classify();
-                if (!exclusiveActive && (mode === "exclusive" ? inFlight.size === 0 : inFlight.size < maxParallel)) {
-                  if (mode === "exclusive") exclusiveActive = true;
-                  head.mode = mode;
-                  pendingQueue.shift();
-                  commitQueue.push(head);
-                  await head.start();
-                  const flight = head.flight.finally(() => {
-                    inFlight.delete(flight);
-                    wakeup();
-                  });
-                  inFlight.add(flight);
-                  continue;
-                }
-              }
-              if (pendingQueue.length === 0 && commitQueue.length === 0 && inFlight.size === 0) return;
-              await signal;
-            }
-          } finally {
-            driving = false;
-            wake = void 0;
-          }
-        })();
-        return driverRun;
-      };
-      const drainDispatches = async () => {
-        await drive();
-        while (logWork.size > 0) await Promise.allSettled([...logWork]);
-      };
-      const runOver = () => runController.signal.aborted;
-      const binding = (name2) => async (rawArgs) => {
-        if (runOver()) throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name2} not dispatched`);
-        const normalized = jsonNormalizeArgs(rawArgs);
-        const n = ++dispatches;
-        const subCallId = CallId(`${String(exec.callId)}:code:${n}`);
-        const input = {
-          callId: subCallId,
-          rootCallId: exec.rootCallId,
-          name: name2,
-          arguments: normalized.dispatched,
-          ...exec.agent ? { agent: exec.agent } : {},
-          parent: exec.token,
-          signal: runController.signal
-        };
-        const scheduler = registry[TOOL_RUNTIME_SCHEDULER];
-        const outcome = await new Promise((resolve5, reject) => {
-          let parked;
-          const settle = (result2) => {
-            resolve5(result2.isError ? {
-              isError: true,
-              message: result2.error.message
-            } : {
-              isError: false,
-              value: result2.value
-            });
-            const agent = exec.agent;
-            if (agent === void 0) return;
-            const task = (async () => {
-              const logged = await shapeDispatchLog({
-                exec,
-                agent,
-                subCallId,
-                name: name2,
-                isError: result2.isError,
-                content: result2.content
-              });
-              agent.session.append("tool/code-dispatch", {
-                rootCallId: exec.rootCallId,
-                parentCallId: exec.callId,
-                subCallId,
-                name: name2,
-                arguments: normalized.logged,
-                isError: result2.isError,
-                content: logged
-              });
-            })().finally(() => {
-              logWork.delete(task);
-            });
-            logWork.add(task);
-          };
-          pendingQueue.push({
-            flight: Promise.resolve(),
-            settled: false,
-            classify: () => registry.executionMode(input).kind,
-            abandon: () => {
-              reject(/* @__PURE__ */ new Error(`run_code run is over (${String(runController.signal.reason)}); ${name2} tool call abandoned`));
-            },
-            async start() {
-              exec.agent?.session.append("tool/code-dispatch-start", {
-                rootCallId: exec.rootCallId,
-                parentCallId: exec.callId,
-                subCallId,
-                name: name2,
-                arguments: normalized.logged
-              });
-              const prepared = await scheduler.prepare(input);
-              if (prepared.kind === "dispatch") {
-                this.flight = scheduler.dispatch(prepared.exec).then((dispatchOutcome) => {
-                  parked = {
-                    kind: dispatchOutcome.kind,
-                    exec: prepared.exec,
-                    result: dispatchOutcome.result
-                  };
-                  this.settled = true;
-                });
-                return;
-              }
-              parked = {
-                kind: prepared.kind,
-                exec: prepared.exec,
-                result: prepared.result
-              };
-              this.settled = true;
-            },
-            async commit() {
-              if (parked === void 0) return;
-              const result2 = parked.kind === "post-result" ? await scheduler.finalize(parked.exec, parked.result) : scheduler.finish(parked.exec, parked.result);
-              for (const context of result2.additionalContexts ?? []) exec.deferContext(context);
-              if (result2.concludesTurn) exec.concludeTurn();
-              settle(result2);
-              while (logWork.size > maxParallel) await Promise.race(logWork);
-            }
-          });
-          wakeup();
-          drive();
-        });
-        if (runOver()) throw new Error(`run_code run is over (${String(runController.signal.reason)}); ${name2} result discarded`);
-        if (outcome.isError) throw new Error(outcome.message);
-        return outcome.value;
-      };
-      const functions = /* @__PURE__ */ Object.create(null);
-      for (const schema of registry.schemas(exec.agent)) {
-        if (schema.name === "run_code") continue;
-        Object.defineProperty(functions, schema.name, {
-          enumerable: true,
-          value: binding(schema.name)
-        });
-      }
-      try {
-        let result2;
-        try {
-          result2 = await runtime.run({
-            program: args.code,
-            bindings: [{
-              global: "tools",
-              functions,
-              errorClass: {
-                name: "ToolCallError",
-                memberNameProperty: "toolName"
-              }
-            }],
-            signal: runController.signal
-          });
-        } finally {
-          runController.abort("run_code settled");
-          await drainDispatches();
-        }
-        if (result2.error) {
-          const logsText = result2.logs.length > 0 ? `
-Captured output:
-${result2.logs.join("\n")}` : "";
-          throw new CodeRunFailedError(`code run failed (${result2.error.kind}): ${result2.error.message}${logsText}`);
-        }
-        return {
-          logs: result2.logs,
-          ...result2.value !== void 0 ? { result: result2.value } : {}
-        };
-      } finally {
-        exec.signal.removeEventListener("abort", onOuterAbort);
-      }
-    },
-    presentCall: (args) => ({
-      card: "generic",
-      title: args.description,
-      kind: "execute",
-      rawInput: args.code
-    })
-  });
-  Object.defineProperty(definition, "description", {
-    enumerable: true,
-    get: () => resolveFlavor(peekRuntime).description
-  });
-  Object.defineProperty(definition, "parameters", {
-    enumerable: true,
-    get: () => parameterSchemaSpecToJsonSchema({
-      code: {
-        type: "string",
-        required: true,
-        description: resolveFlavor(peekRuntime).codeDescription
-      },
-      description: {
-        type: "string",
-        required: true,
-        description: RUN_CODE_DESCRIPTION_PARAM_DESCRIPTION
-      }
-    })
-  });
-  return definition;
-}
-var IDENTIFIER$1 = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-function renderKey(name2) {
-  return IDENTIFIER$1.test(name2) ? name2 : JSON.stringify(name2);
-}
-function pad$1(indent) {
-  return "  ".repeat(indent);
-}
-function docLines$1(description, indent) {
-  if (typeof description !== "string" || description.length === 0) return [];
-  const collapsed = description.replace(/\s+/g, " ").trim();
-  return [`${pad$1(indent)}/** ${collapsed.replaceAll("*/", String.raw`*\/`)} */`];
-}
-function renderScalar(value) {
-  return JSON.stringify(value);
-}
-function renderConstrainedScalar$1(node, type) {
-  const broad = type === "integer" ? "number" : type;
-  if (Object.hasOwn(node, "const")) return renderScalar(node.const);
-  if (Object.hasOwn(node, "enum")) return node.enum.map(renderScalar).join(" | ");
-  return broad;
-}
-function typeDocumentFrom(parts) {
-  return {
-    parts,
-    containsUnionOrIntersection: parts.some((part) => typeof part === "string" ? part.includes("|") || part.includes("&") : part.containsUnionOrIntersection)
-  };
-}
-function typeDocument(...parts) {
-  return typeDocumentFrom(parts);
-}
-function flattenTypeDocument(document) {
-  const chunks = [];
-  const tasks = [document];
-  for (let task = tasks.pop(); task !== void 0; task = tasks.pop()) {
-    if (typeof task === "string") {
-      chunks.push(task);
-      continue;
-    }
-    for (let index = task.parts.length - 1; index >= 0; index--) {
-      const part = task.parts[index];
-      if (part !== void 0) tasks.push(part);
-    }
-  }
-  return chunks.join("");
-}
-function schemaRenderFrame(node, indent) {
-  return {
-    node,
-    indent,
-    phase: "start",
-    children: [],
-    childIndex: 0,
-    childDocuments: [],
-    entries: []
-  };
-}
-function renderSupportedSchema(schema, indent) {
-  const frames = [schemaRenderFrame(schema, indent)];
-  let rootDocument;
-  const finish = (document) => {
-    frames.pop();
-    const parent = frames.at(-1);
-    if (parent === void 0) rootDocument = document;
-    else parent.childDocuments.push(document);
-  };
-  while (frames.length > 0) {
-    const frame = frames.at(-1);
-    if (frame === void 0) break;
-    if (frame.phase === "children") {
-      if (frame.childIndex < frame.children.length) {
-        const child = frame.children[frame.childIndex];
-        if (child === void 0) throw new Error("missing schema render child");
-        frame.childIndex++;
-        frames.push(schemaRenderFrame(child.node, child.indent));
-        continue;
-      }
-      if (frame.kind === "oneOf") {
-        const parts2 = [];
-        for (let index = 0; index < frame.childDocuments.length; index++) {
-          if (index > 0) parts2.push(" | ");
-          const child = frame.childDocuments[index];
-          if (child !== void 0) parts2.push(child);
-        }
-        finish(typeDocumentFrom(parts2));
-        continue;
-      }
-      if (frame.kind === "array") {
-        const child = frame.childDocuments[0];
-        if (child === void 0) throw new Error("missing array item type");
-        finish(child.containsUnionOrIntersection ? typeDocument("(", child, ")[]") : typeDocument(child, "[]"));
-        continue;
-      }
-      const required = new Set(frame.node.required);
-      const parts = ["{"];
-      for (let index = 0; index < frame.entries.length; index++) {
-        const entry = frame.entries[index];
-        const child = frame.childDocuments[index];
-        if (entry === void 0 || child === void 0) throw new Error("missing object property type");
-        const [name2, prop] = entry;
-        for (const line of docLines$1(prop.description, frame.indent + 1)) parts.push("\n", line);
-        parts.push("\n", `${pad$1(frame.indent + 1)}${renderKey(name2)}${required.has(name2) ? "" : "?"}: `, child, ";");
-      }
-      parts.push("\n", `${pad$1(frame.indent)}}`);
-      const declared = typeDocumentFrom(parts);
-      finish(frame.node.additionalProperties === false ? declared : typeDocument(declared, " & Record<string, JsonValue>"));
-      continue;
-    }
-    const node = frame.node;
-    if (node.oneOf !== void 0) {
-      frame.kind = "oneOf";
-      frame.children = Array.from(node.oneOf, (child) => ({
-        node: child,
-        indent: frame.indent
-      }));
-      frame.childIndex = 0;
-      frame.childDocuments = [];
-      frame.phase = "children";
-      continue;
-    }
-    if (node.type === void 0) {
-      finish(typeDocument("JsonValue"));
-      continue;
-    }
-    switch (node.type) {
-      case "string":
-      case "number":
-      case "integer":
-      case "boolean":
-      case "null":
-        finish(typeDocument(renderConstrainedScalar$1(node, node.type)));
-        break;
-      case "array":
-        if (node.items === void 0) finish(typeDocument("JsonValue[]"));
-        else {
-          frame.kind = "array";
-          frame.children = [{
-            node: node.items,
-            indent: frame.indent
-          }];
-          frame.childIndex = 0;
-          frame.childDocuments = [];
-          frame.phase = "children";
-        }
-        break;
-      case "object": {
-        const open = node.additionalProperties !== false;
-        const entries = Object.entries(node.properties ?? {});
-        if (entries.length === 0) finish(typeDocument(open ? "Record<string, JsonValue>" : "Record<string, never>"));
-        else {
-          frame.kind = "object";
-          frame.entries = entries;
-          frame.children = entries.map(([, child]) => ({
-            node: child,
-            indent: frame.indent + 1
-          }));
-          frame.childIndex = 0;
-          frame.childDocuments = [];
-          frame.phase = "children";
-        }
-        break;
-      }
-      /* v8 ignore next -- assertSupportedJsonSchema narrowed this closed type union. */
-      default:
-        finish(typeDocument("unknown"));
-    }
-  }
-  return rootDocument ?? typeDocument("unknown");
-}
-function jsonSchemaToTs(schema, indent = 0) {
-  try {
-    assertSupportedJsonSchema(schema);
-    return flattenTypeDocument(renderSupportedSchema(schema, indent));
-  } catch {
-    return "unknown";
-  }
-}
-var SDK_INSTRUCTIONS$1 = `## Writing code for run_code
-
-\`run_code\` takes two required arguments: \`code\` \u2014 the body of an async TypeScript function (erasable syntax only \u2014 no \`enum\` or namespaces; type annotations are advisory, the code runs type-stripped) \u2014 and \`description\`, a short summary of what the program does. Inside the program:
-
-- Call tools as \`await tools.name(args)\` \u2014 quoted access for exotic names: \`tools["my-tool"](args)\`. Every call resolves to the tool's typed canonical JSON value. Tool arguments must be lossless JSON.
-- A FAILED tool call rejects with \`ToolCallError\`, whose \`toolName\` identifies the failed tool and whose \`message\` is human-readable \u2014 \`try/catch\` it to handle and continue.
-- Independent read-only calls MAY overlap under \`Promise.all\` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with \`await\`.
-- Emit results with \`return\` and/or \`console.log(...)\`. ONLY what you print or return comes back to you \u2014 intermediate tool results never enter the conversation, so extract just what you need.
-
-The available tools:`;
-function renderToolsSdk(schemas) {
-  const sorted = [...schemas].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-  const argsMembers = [];
-  const outputMembers = [];
-  for (const schema of sorted) {
-    argsMembers.push(...docLines$1(schema.description, 1));
-    argsMembers.push(`${pad$1(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.parameters, 1)};`);
-    outputMembers.push(`${pad$1(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.output, 1)};`);
-  }
-  return `${SDK_INSTRUCTIONS$1}
-
-\`\`\`ts
-type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
-
-${[
-    `interface ToolArgsMap {${argsMembers.length > 0 ? `
-${argsMembers.join("\n")}
-` : ""}}`,
-    `interface ToolOutputMap {${outputMembers.length > 0 ? `
-${outputMembers.join("\n")}
-` : ""}}`,
-    "type ToolName = keyof ToolOutputMap",
-    [
-      "declare class ToolCallError extends Error {",
-      '  readonly name: "ToolCallError";',
-      "  readonly toolName: ToolName;",
-      "}"
-    ].join("\n"),
-    [
-      "declare const tools: {",
-      "  [K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;",
-      "}"
-    ].join("\n")
-  ].join("\n\n")}
-\`\`\``;
-}
-var IDENTIFIER = new RegExp("^[\\p{XID_Start}_]\\p{XID_Continue}*$", "u");
-function isBareIdentifier(name2) {
-  return IDENTIFIER.test(name2) && name2.normalize("NFKC") === name2;
-}
-var RESERVED = /* @__PURE__ */ new Set([
-  "False",
-  "None",
-  "True",
-  "and",
-  "as",
-  "assert",
-  "async",
-  "await",
-  "break",
-  "class",
-  "continue",
-  "def",
-  "del",
-  "elif",
-  "else",
-  "except",
-  "finally",
-  "for",
-  "from",
-  "global",
-  "if",
-  "import",
-  "in",
-  "is",
-  "lambda",
-  "nonlocal",
-  "not",
-  "or",
-  "pass",
-  "raise",
-  "return",
-  "try",
-  "while",
-  "with",
-  "yield",
-  "__debug__"
-]);
-var TYPING_ORDER = [
-  "Any",
-  "Literal",
-  "NotRequired",
-  "Protocol",
-  "TypedDict"
-];
-function pad(indent) {
-  return "    ".repeat(indent);
-}
-var UNPRINTABLE = /[\u0000-\u0008\u000e-\u001f\u007f-\u009f]/g;
-var LONE_SURROGATE = /[\ud800-\udfff]/gu;
-function describe(schema) {
-  const description = schema.description;
-  if (typeof description !== "string") return void 0;
-  const collapsed = description.replace(/\s+/g, " ").replace(UNPRINTABLE, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`).replace(LONE_SURROGATE, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`).trim();
-  return collapsed.length === 0 ? void 0 : collapsed;
-}
-function docLines(description, indent) {
-  const collapsed = describe({ description });
-  if (collapsed === void 0) return [];
-  const escaped = collapsed.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-  return [`${pad(indent)}"""${escaped}"""`];
-}
-function camelCase(raw) {
-  const joined = raw.split(/[^\p{XID_Continue}]+|_+/u).filter((part) => part.length > 0).map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`).join("").normalize("NFKC");
-  return (new RegExp("^\\p{XID_Start}", "u").test(joined) ? joined : `Tool${joined}`).normalize("NFKC");
-}
-var MAX_CLASS_NAME_BASE = 120;
-var MAX_LIST_NESTING = 180;
-function capClassNameBase(base) {
-  if (base.length <= MAX_CLASS_NAME_BASE) return base;
-  const capped = base.slice(0, MAX_CLASS_NAME_BASE);
-  return /[\uD800-\uDBFF]$/.test(capped) ? capped.slice(0, -1) : capped;
-}
-function allocateClassName(base, state) {
-  const capped = capClassNameBase(base);
-  let name2 = capped;
-  if (state.usedClassNames.has(name2)) {
-    let n = state.nextClassCounter.get(capped) ?? 2;
-    while (state.usedClassNames.has(`${capped}${n}`)) n++;
-    name2 = `${capped}${n}`;
-    state.nextClassCounter.set(capped, n + 1);
-  }
-  state.usedClassNames.add(name2);
-  return name2;
-}
-function childClassName(base, segment) {
-  return capClassNameBase(`${base}${segment}`.normalize("NFKC"));
-}
-function pyScalar(value) {
-  if (value === true) return "True";
-  if (value === false) return "False";
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value)) return BigInt(value).toString();
-  return String(value);
-}
-function renderConstrainedScalar(node, broad, state) {
-  if (node.const !== void 0) {
-    state.typing.add("Literal");
-    return `Literal[${pyScalar(node.const)}]`;
-  }
-  if (node.enum !== void 0) {
-    state.typing.add("Literal");
-    return `Literal[${node.enum.map(pyScalar).join(", ")}]`;
-  }
-  return broad;
-}
-function renderType(schema, className, state) {
-  const newFrame = (schema2, className2, listDepth) => ({
-    schema: schema2,
-    className: className2,
-    phase: "start",
-    listDepth,
-    children: [],
-    childIndex: 0,
-    childTypes: [],
-    entries: []
-  });
-  try {
-    assertSupportedJsonSchema(schema);
-    const frames = [newFrame(schema, className, 0)];
-    let result2;
-    const finish = (type) => {
-      frames.pop();
-      const parent = frames.at(-1);
-      if (parent === void 0) result2 = type;
-      else parent.childTypes.push(type);
-    };
-    while (frames.length > 0) {
-      const frame = frames.at(-1);
-      if (frame === void 0) break;
-      if (frame.phase === "children") {
-        if (frame.childIndex < frame.children.length) {
-          const child = frame.children[frame.childIndex];
-          if (child === void 0) throw new Error("missing python render child");
-          frame.childIndex++;
-          frames.push(newFrame(child.schema, child.className, child.listDepth));
-          continue;
-        }
-        if (frame.kind === "oneOf") {
-          let union = "";
-          for (const [index, childType] of frame.childTypes.entries()) union = index === 0 ? childType : `${union} | ${childType}`;
-          finish(union);
-          continue;
-        }
-        if (frame.kind === "array") {
-          finish(`list[${frame.childTypes[0] ?? "Any"}]`);
-          continue;
-        }
-        const node2 = frame.node;
-        const name2 = frame.allocated;
-        if (node2 === void 0 || name2 === void 0) throw new Error("missing typeddict frame state");
-        const required = new Set(node2.required);
-        const lines = [`class ${name2}(TypedDict):`];
-        for (let index = 0; index < frame.entries.length; index++) {
-          const entry = frame.entries[index];
-          const fieldType = frame.childTypes[index];
-          if (entry === void 0 || fieldType === void 0) throw new Error("missing typeddict field type");
-          const [field, fieldSchema] = entry;
-          const description = describe(fieldSchema);
-          if (description !== void 0) lines.push(`${pad(1)}# ${description}`);
-          if (required.has(field)) lines.push(`${pad(1)}${field}: ${fieldType}`);
-          else {
-            state.typing.add("NotRequired");
-            lines.push(`${pad(1)}${field}: NotRequired[${fieldType}]`);
-          }
-        }
-        if (node2.additionalProperties !== false) lines.push(`${pad(1)}# Additional keys beyond those declared are allowed.`);
-        if (lines.length === 1) lines.push(`${pad(1)}pass`);
-        state.classes.push(lines.join("\n"));
-        finish(name2);
-        continue;
-      }
-      frame.phase = "children";
-      const node = frame.schema;
-      if (node.oneOf !== void 0) {
-        frame.kind = "oneOf";
-        frame.children = node.oneOf.map((branch, index) => ({
-          schema: branch,
-          className: childClassName(frame.className, `${index + 1}`),
-          listDepth: frame.listDepth
-        }));
-        continue;
-      }
-      if (node.type === void 0) {
-        state.typing.add("Any");
-        finish("Any");
-        continue;
-      }
-      switch (node.type) {
-        case "string":
-          finish(renderConstrainedScalar(node, "str", state));
-          break;
-        case "number":
-          finish(renderConstrainedScalar(node, "float", state));
-          break;
-        case "integer":
-          finish(renderConstrainedScalar(node, "int", state));
-          break;
-        case "boolean":
-          finish(renderConstrainedScalar(node, "bool", state));
-          break;
-        case "null":
-          finish("None");
-          break;
-        case "array":
-          if (node.items === void 0) {
-            state.typing.add("Any");
-            finish("list[Any]");
-            break;
-          }
-          if (frame.listDepth >= MAX_LIST_NESTING) {
-            state.typing.add("Any");
-            finish("Any");
-            break;
-          }
-          frame.kind = "array";
-          frame.children = [{
-            schema: node.items,
-            className: frame.className,
-            listDepth: frame.listDepth + 1
-          }];
-          break;
-        case "object": {
-          const entries = Object.entries(node.properties ?? {});
-          if (className === "" || !entries.every(([name2]) => isBareIdentifier(name2) && !RESERVED.has(name2) && !(name2.startsWith("__") && !name2.endsWith("__")))) {
-            state.typing.add("Any");
-            finish("dict[str, Any]");
-            break;
-          }
-          if (entries.length === 0 && node.additionalProperties !== false) {
-            state.typing.add("Any");
-            finish("dict[str, Any]");
-            break;
-          }
-          frame.kind = "typeddict";
-          frame.node = node;
-          frame.allocated = allocateClassName(frame.className, state);
-          state.typing.add("TypedDict");
-          frame.entries = entries;
-          frame.children = entries.map(([field, child]) => ({
-            schema: child,
-            className: childClassName(frame.allocated ?? "", camelCase(field)),
-            listDepth: 1
-          }));
-          break;
-        }
-        /* v8 ignore next 4 -- assertSupportedJsonSchema narrowed this closed type union. */
-        default:
-          state.typing.add("Any");
-          finish("Any");
-      }
-    }
-    return result2 ?? "Any";
-  } catch {
-    state.typing.add("Any");
-    return "Any";
-  }
-}
-var SDK_INSTRUCTIONS = `## Writing code for run_code
-
-\`run_code\` takes two required arguments: \`code\` \u2014 the body of an async Python function (top-level \`await\` and \`return\` both work) \u2014 and \`description\`, a short summary of what the program does. At run time exactly two of the names declared below are bound: \`tools\` and \`ToolCallError\`. Everything else is a STATIC STUB describing argument and return types \u2014 in particular the \`TypedDict\` classes do NOT exist at run time, so build arguments as plain \`dict\`/\`list\` JSON values: \`await tools.name({"field": 1})\`, never \`FooArgs(field=1)\`, which raises \`NameError\`. Inside the program:
-
-- Call tools as \`await tools.name(args)\` \u2014 subscript access for exotic, reserved, or underscore-leading names: \`await tools["my-tool"](args)\`. Every call resolves to the tool's typed canonical JSON value (each method's return type below). Tool arguments must be lossless JSON.
-- A FAILED tool call raises \`ToolCallError\`, whose \`toolName\` identifies the failed tool and whose message is human-readable \u2014 wrap in \`try/except\` to handle and continue.
-- Independent read-only calls MAY overlap under \`asyncio.gather\` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with \`await\`.
-- Emit the run's answer with \`print(...)\` and/or a top-level \`return <value>\`; the returned value must be lossless JSON. ONLY what you print and the returned value come back \u2014 intermediate tool results never enter the conversation, so extract just what you need.
-
-The available tools:`;
-function renderToolsSdkPy(schemas) {
-  const sorted = [...schemas].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-  const state = {
-    classes: [],
-    usedClassNames: /* @__PURE__ */ new Set(),
-    nextClassCounter: /* @__PURE__ */ new Map(),
-    typing: /* @__PURE__ */ new Set(["Protocol"])
-  };
-  const members = [];
-  let statements = 0;
-  for (const schema of sorted) {
-    const argType = renderType(schema.parameters, `${camelCase(schema.name)}Args`, state);
-    const outputType = renderType(schema.output, `${camelCase(schema.name)}Output`, state);
-    if (isBareIdentifier(schema.name) && !RESERVED.has(schema.name) && !schema.name.startsWith("_")) {
-      const doc = docLines(schema.description, 2);
-      members.push(doc.length > 0 ? `${pad(1)}async def ${schema.name}(self, args: ${argType}) -> ${outputType}:` : `${pad(1)}async def ${schema.name}(self, args: ${argType}) -> ${outputType}: ...`);
-      members.push(...doc);
-      statements += 1;
-    } else {
-      members.push(`${pad(1)}# tools[${JSON.stringify(schema.name)}](args: ${argType}) -> ${outputType}`);
-      const description = describe(schema);
-      if (description !== void 0) members.push(`${pad(1)}#   ${description}`);
-    }
-  }
-  const body = (statements > 0 ? members : [`${pad(1)}pass`, ...members]).join("\n");
-  const imports = TYPING_ORDER.filter((symbol) => state.typing.has(symbol));
-  const classBlock = state.classes.length > 0 ? `${state.classes.join("\n\n")}
-
-` : "";
-  return `${SDK_INSTRUCTIONS}
-
-\`\`\`python
-${`from typing import ${imports.join(", ")}
-
-class ToolCallError(Exception):
-    toolName: str
-
-${classBlock}class Tools(Protocol):
-${body}
-
-tools: Tools`}
-\`\`\``;
-}
-var COLLAPSE_SECTION_ORDER = 99;
-var CODE_ONLY_INSTRUCTION = `\`${RUN_CODE_NAME}\` is the only tool you can call directly \u2014 a tool call naming any other tool fails. Reach every tool the SDK declares below from inside the program.`;
-var SDK_RENDERERS = {
-  typescript: renderToolsSdk,
-  python: renderToolsSdkPy
-};
-var TOOL_RUNTIME_SCHEDULER = Symbol("@deepseek-ai/dsh-tools.scheduler");
-var TOOL_ABORTED = "ABORTED";
-var TOOL_ABORTED_BEFORE_DISPATCH = "ABORTED_BEFORE_DISPATCH";
-var ToolNotFoundError = class extends HarnessError {
-  /**
-  * @param toolName - the name the caller asked for.
-  * @param reachableFrom - how the model reaches this tool instead, when the
-  *   name IS visible and only the presentation denies calling it directly.
-  *   Omitted for a name that is registered nowhere.
-  */
-  constructor(toolName, reachableFrom) {
-    super(reachableFrom === void 0 ? `unknown tool "${toolName}"` : `unknown tool "${toolName}": ${reachableFrom}`, "UNKNOWN_TOOL");
-    this.name = "ToolNotFoundError";
-  }
-};
-var ToolOutputError = class extends HarnessError {
-  /** Schema/value violations in validation order. */
-  violations;
-  constructor(toolName, violations) {
-    super(`tool "${toolName}" returned invalid output: ${violations.join("; ")}`, "INVALID_TOOL_OUTPUT");
-    this.name = "ToolOutputError";
-    this.violations = violations;
-  }
-};
-function projectionError(toolName, projector, error) {
-  return new ToolOutputError(toolName, [`output.${projector} failed: ${errorMessage(error)}`]);
-}
-function snapshotProjection(toolName, projector, candidate) {
-  try {
-    const detached = snapshotJsonValue(candidate);
-    if (detached === void 0) throw new ToolOutputError(toolName, [`output.${projector} returned non-lossless JSON`]);
-    return detached;
-  } catch (error) {
-    if (error instanceof ToolOutputError) throw error;
-    throw projectionError(toolName, projector, error);
-  }
-}
-function snapshotToolValue(toolName, candidate) {
-  try {
-    const detached = snapshotJsonValue(candidate);
-    if (detached === void 0) throw new ToolOutputError(toolName, ["value is not lossless JSON"]);
-    return detached;
-  } catch (error) {
-    if (error instanceof ToolOutputError) throw error;
-    throw new ToolOutputError(toolName, [`value snapshot failed: ${errorMessage(error)}`]);
-  }
-}
-function errorMessage(error) {
-  try {
-    if (error instanceof Error) return error.message;
-    if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") return error.message;
-    return String(error);
-  } catch {
-    return "<unprintable thrown value>";
-  }
-}
-function failureMessageFromContent(content) {
-  const text = content.map((block) => block.type === "text" ? block.text : `[${block.type} content]`).join("\n");
-  return text.length > 0 ? text : "tool result blocked by post-execute policy";
-}
-function materializePresentation(candidate) {
-  const detached = snapshotJsonValue(candidate);
-  if (detached === void 0) throw new TypeError("tool result must be losslessly JSON-serializable");
-  return deepFreeze(detached);
-}
-function errorInfo(error) {
-  try {
-    return error instanceof HarnessError ? {
-      name: error.name,
-      code: error.code
-    } : void 0;
-  } catch {
-    return;
-  }
 }
 var ToolLayer = class {
   tools;
+  includes = new AnonymousEntries();
   restrictions = new AnonymousEntries();
-  guards = new AnonymousEntries();
-  /**
-  * Presentation this scope's agent declared for itself, shadowing the
-  * deployment default. One cell rather than an entry table: two answers to
-  * "which form does the model see" is a contradiction, not a merge.
-  */
-  mode;
   constructor(scope) {
     this.tools = new NamedEntries((name2) => /* @__PURE__ */ new Error(scope === void 0 ? `tool "${name2}" is already registered (for a per-agent variant, register through that agent's \`agent.ctx\` instead)` : `tool "${name2}" is already registered in this scope`));
   }
-  /** Whether every contribution table in this aggregate layer is empty. */
+  /** Whether every contribution table in this layer is empty. */
   isEmpty() {
-    return this.tools.isEmpty() && this.restrictions.isEmpty() && this.guards.isEmpty() && this.mode === void 0;
+    return this.tools.isEmpty() && this.includes.isEmpty() && this.restrictions.isEmpty();
   }
-  /** Whether every compiled restriction in this layer admits a global tool name. */
+  /** Whether every compiled restriction in this layer admits an inherited tool name. */
   admits(name2) {
     for (const filter of this.restrictions.values()) if (filter.allow !== void 0 && !filter.allow.has(name2) || filter.deny !== void 0 && filter.deny.has(name2)) return false;
     return true;
   }
-  /** First monotonic denial from this layer's live guard registrations. */
-  guardReason(exec) {
-    for (const guard of this.guards.values()) {
-      const reason = guard(exec);
-      if (reason !== void 0) return reason;
-    }
+  /** Registrations, then included entries, as the viewing scope resolves them. */
+  candidates(scope) {
+    return collectToolCandidates(this.tools.values(), this.includes.values(), scope);
+  }
+  /** The registration or included entry with one name, as the viewing scope resolves it. */
+  candidate(name2, scope) {
+    return findToolCandidate(this.tools.get(name2), this.includes.values(), name2, scope);
+  }
+  /** Every name this layer can offer: registrations plus each inclusion's unscoped entries. */
+  names() {
+    return [...this.tools.keys(), ...[...this.includes.values()].flatMap((source) => source.getAll().map((tool) => tool.name))];
   }
 };
-function resolveMaxParallelSubCalls(value) {
-  const maxParallelSubCalls = value ?? 10;
-  if (!Number.isInteger(maxParallelSubCalls) || maxParallelSubCalls < 1) throw new Error("maxParallelSubCalls must be a positive integer");
-  return maxParallelSubCalls;
-}
-var ToolRuntime = class extends Service2 {
+var GuardLayer = class {
+  guards = new AnonymousEntries();
+  isEmpty() {
+    return this.guards.isEmpty();
+  }
+};
+var ToolsService = class extends Service2 {
   static inject = ["systemPrompt"];
   static Config = Schema.object({
-    mode: Schema.union([
-      "native",
-      "code",
-      "both"
-    ]).default("native"),
-    maxParallelSubCalls: Schema.natural().min(1).default(10)
+    mode: Schema.never().description("Removed. Mount a native or PTC root tool registry instead."),
+    maxParallelSubCalls: Schema.never().description("Moved to the PTC tool registry configuration.")
   });
-  /** Internal staged view consumed by `dsh-agent-loop`'s parallel scheduler. */
-  [TOOL_RUNTIME_SCHEDULER] = {
-    prepare: (exec) => this.prepareScheduledExecution(exec),
-    dispatch: (exec) => this.dispatchScheduledExecution(exec),
-    finalize: (exec, result2) => this.finalizeScheduledExecution(exec, result2),
-    finish: (exec, result2) => this.finishScheduledExecution(exec, result2)
-  };
-  /** Context deferred by a running tool body, keyed by its scheduler-owned execution. */
-  deferredContexts = /* @__PURE__ */ new WeakMap();
-  /** Executions whose tool body declared the current turn complete. */
-  concludingExecutions = /* @__PURE__ */ new WeakSet();
-  /** Original caller cancellation, kept outside the wrapper-mutable execution object. */
-  cancellationStates = /* @__PURE__ */ new WeakMap();
-  /** Definition-owned final content transform snapshotted before policy begins. */
-  contentFinalizers = /* @__PURE__ */ new WeakMap();
-  layers = new ScopedLayers((scope) => new ToolLayer(scope), () => {
+  /** Emit `tools/change` from this service's own context, which outlives a caller that unloads. */
+  notifyChange = () => {
     this.ctx.emit("tools/change");
+  };
+  layers = new ScopedLayers((scope) => new ToolLayer(scope), this.notifyChange);
+  /** Root selections by scope key; ended scopes release theirs, while an unloaded selection stays recorded. */
+  roots = /* @__PURE__ */ new WeakMap();
+  /** The `roots` key of the unscoped selection, which serves every scope without its own. */
+  unscoped = {};
+  /** Host registries by scope key, keyed like `roots`. */
+  hosts = /* @__PURE__ */ new WeakMap();
+  guards = new ScopedLayers(() => new GuardLayer(), () => {
   });
-  /** Presentation for scopes that declare none; {@link presentAs} shadows it per scope. */
-  defaultMode;
-  maxParallelSubCalls;
-  /**
-  * Reserved presentation transport, kept outside the filterable registration
-  * layers. Built on first need rather than at construction: which agents run
-  * a code mode is no longer known when the service is constructed, and the
-  * transport is stateless beyond its closures over `this`.
-  */
-  codeTransport;
-  constructor(ctx, config = {}) {
+  viewing = false;
+  /** Whether `ctx.tools` is calling into a root, which must not read `ctx.tools`. */
+  callingRoot = false;
+  /** Roots that already include the registrations, which serve every scope that selects them. */
+  includedRoots = /* @__PURE__ */ new WeakSet();
+  /** Registered tools with guidance by section name; their registrations render the shared section. */
+  guidanceTools = /* @__PURE__ */ new Map();
+  /** The registrations each scope sees, which every selected root includes. */
+  registrations = {
+    get: (name2, scope) => this.registered(name2, scope),
+    getAll: (scope) => listToolCandidates(this.visible(scope))
+  };
+  constructor(ctx) {
     super(ctx, "tools");
-    this.defaultMode = config.mode ?? "native";
-    this.maxParallelSubCalls = resolveMaxParallelSubCalls(config.maxParallelSubCalls);
-    ctx.systemPrompt.tools((context) => this.wireSchemas(context.scope));
-    if (this.defaultMode !== "native") {
-      ctx.systemPrompt.section(this.collapseSection());
-      ctx.systemPrompt.section(this.sdkSection());
-    }
-  }
-  /**
-  * The prompt statement of the `code` executor collapse, registered wherever
-  * {@link sdkSection} is and rendering empty outside an effective `code`.
-  *
-  * Every tool contributes its own guidance section naming its tool, none of
-  * them qualify how that tool is reached, and they all render before the SDK
-  * (orders 100-199 against {@link SDK_SECTION_ORDER}). Without this the model
-  * reads a catalog of tools it is told to use and no statement that only
-  * `run_code` may be called, so it emits a native call, receives
-  * `UNKNOWN_TOOL` for a tool the prompt just declared, and concludes the
-  * deployment is inconsistent. {@link COLLAPSE_SECTION_ORDER} places the rule
-  * before that guidance rather than after it.
-  *
-  * `both` renders empty: native calls do execute there, so the rule is false.
-  * @returns the section registration.
-  */
-  collapseSection() {
-    return {
-      name: "tools:code-only",
-      order: COLLAPSE_SECTION_ORDER,
-      text: (context) => this.modeFor(context.scope) === "code" ? CODE_ONLY_INSTRUCTION : ""
-    };
-  }
-  /**
-  * The generated-SDK prompt section, registered globally by a code-mode
-  * deployment and per scope by {@link presentAs}.
-  *
-  * The body regenerates from the CALLING scope, and renders empty for an
-  * agent presenting natively — an agent that opted out under a code-mode
-  * deployment still sees the global registration, and an empty section is
-  * dropped from the rendered prompt.
-  * @returns the section registration.
-  */
-  sdkSection() {
-    return {
-      name: "tools:sdk",
-      order: 150,
-      text: (context) => {
-        const mode = this.modeFor(context.scope);
-        if (mode === "native") return "";
-        const runtime = this.requireCodeRuntime(mode);
-        const render = SDK_RENDERERS[runtime.language];
-        if (render === void 0) throw new Error(`dsh-tools: no SDK renderer for ${runtime.language}`);
-        return render(this.sdkSchemas(context.scope));
-      }
-    };
-  }
-  /**
-  * The presentation one scope's agent sees: its own declaration, else the
-  * deployment default.
-  * @param scope - the calling agent, or undefined for the global view.
-  * @returns the resolved presentation mode.
-  */
-  modeFor(scope) {
-    const layers = this.layers.chainLayers(scope);
-    for (let index = layers.length - 1; index >= 0; index -= 1) {
-      const mode = layers[index]?.mode;
-      if (mode !== void 0) return mode;
-    }
-    return this.defaultMode;
-  }
-  /**
-  * The reserved `run_code` transport, built on first need.
-  *
-  * It never enters the global layer: per-agent restrictions must not remove
-  * it, and a scoped registration must not shadow it. The visibility resolver
-  * appends it after resolving the filterable global/scoped capability layers,
-  * and only for scopes whose mode actually presents it.
-  * @returns the shared transport definition.
-  */
-  requireCodeTransport() {
-    this.codeTransport ??= createRunCodeTool(this, {
-      requireRuntime: () => this.requireCodeRuntime(this.defaultMode),
-      peekRuntime: () => this.ctx.get("codeRuntime"),
-      maxParallel: this.maxParallelSubCalls,
-      shapeDispatchLog: (dispatch) => this.shapeDispatchLog(dispatch)
+    ctx.systemPrompt.tools(({ scope, toolStep }) => {
+      const declared = toolStep !== void 0 && toolStep.agent === scope ? toolStep.declarations : this.getAll(scope);
+      return {
+        schemas: declared.map((definition) => projectToolSchema(definition, false)),
+        knownNames: [.../* @__PURE__ */ new Set([...declared.map((definition) => definition.name), ...this.names(scope).known])]
+      };
     });
-    return this.codeTransport;
   }
   /**
-  * Present the calling scope's tools in `mode` instead of the deployment
-  * default. Nearest scope on the chain wins, so a preset's standing
-  * declaration covers every agent joined under it.
-  *
-  * Scoped only, and one declaration per scope: this is how an agent preset
-  * composes Code Mode agents beside native ones in the same process, and a
-  * process-global override would be the `mode` config field instead.
-  * @param mode - the presentation the covered agents' models see.
-  * @returns the exact disposer that restores the deployment default.
+  * Register in the calling scope. The tool reaches the root the scope
+  * selects and the roots its descendant scopes select: a native root offers
+  * it as an entry, a PTC root binds it in programs. Nearer scopes shadow
+  * farther ones; duplicates within one scope, a name an inclusion in the
+  * scope already offers, and the reserved `run_code` name fail. A tool's
+  * `guidance` registers its system prompt section in the same effect; the
+  * section renders while the viewing scope's registrations resolve the tool.
+  * @param tool - tool schema, execution, and optional finalization, presentation, or guidance.
+  * @returns the exact disposer that unregisters the tool and its guidance.
+  * @throws ToolCompositionError when the scope's inclusions already offer another definition with the name.
   */
-  presentAs(mode) {
-    const ctx = this.ctx;
-    if (scopeOf(ctx) === void 0) throw new Error("tools.presentAs() requires a scoped context (agent.ctx): a context-global presentation is the `mode` config field on the tools row");
-    return ctx.effect(function* () {
-      yield this.layers.effect(ctx, (layer) => {
-        if (layer.mode !== void 0) throw new Error(`tools.presentAs("${mode}") conflicts with "${layer.mode}" already declared for this scope; one composition selects one presentation`);
-        layer.mode = mode;
-        return () => {
-          layer.mode = void 0;
-        };
-      }, { label: "tools.presentAs()" });
-      if (mode !== "native") {
-        yield ctx.systemPrompt.section(this.collapseSection());
-        yield ctx.systemPrompt.section(this.sdkSection());
-      }
-    }.bind(this), "tools.presentAs()");
+  register(tool) {
+    assertToolDefinition(tool);
+    this.read(() => {
+      const offered = findToolCandidate(void 0, this.ownLayer()?.includes.values() ?? [], tool.name, void 0);
+      if (offered !== void 0) resolveToolCandidate(tool.name, mergeToolCandidate(offered, tool));
+    });
+    const guidance = tool.guidance;
+    if (guidance === void 0) return this.layers.effect(this.ctx, (layer) => layer.tools.insert(tool.name, tool), { label: "tools.register()" });
+    const section = guidance.section ?? `tool:${tool.name}`;
+    return this.ctx.effect(function* () {
+      yield this.layers.effect(this.ctx, (layer) => layer.tools.insert(tool.name, tool), { label: "tools.register()" });
+      const tools = this.guidanceTools.get(section) ?? [];
+      this.guidanceTools.set(section, tools);
+      tools.push(tool);
+      yield () => {
+        tools.splice(tools.indexOf(tool), 1);
+        if (tools.length === 0) this.guidanceTools.delete(section);
+      };
+      yield this.ctx.systemPrompt.section({
+        name: section,
+        order: this.ctx.systemPrompt.getSectionOrder(guidance.order),
+        interpolate: false,
+        ...guidance.retirement === void 0 ? {} : { retirement: guidance.retirement },
+        text: (context) => this.guidanceText(tools, guidance, context)
+      });
+    }.bind(this), "tools.register()");
   }
   /**
-  * Build one scope's wire schemas and names for prompt-order validation.
-  * Restrictions do not make known tools invalid, but a mode collapse does.
+  * Render a guidance section for the viewing scope.
+  * @param tools - the tools that share the section.
+  * @param guidance - guidance of the registration the system prompt renders.
+  * @param context - the assembly context, whose scope views the tools.
+  * @returns the section text, or empty text when the scope's registrations resolve none of the tools.
+  * @throws ToolCompositionError when the deciding scope offers several definitions under one of the names.
   */
-  wireSchemas(scope) {
-    const view = this.view(scope);
-    const mode = this.modeFor(scope);
-    if (mode === "native") return {
-      schemas: [...view.visible.values()].map((definition) => this.schemaOf(definition, false)),
-      knownNames: [...view.knownNames]
-    };
-    this.requireCodeRuntime(mode);
-    const schemas = [...view.visible.values()].map((definition) => this.schemaOf(definition, false));
-    if (mode === "code") return {
-      schemas: schemas.filter((schema) => schema.name === RUN_CODE_NAME),
-      knownNames: [RUN_CODE_NAME]
-    };
-    return {
-      schemas,
-      knownNames: [...view.knownNames, RUN_CODE_NAME]
-    };
+  guidanceText(tools, guidance, context) {
+    const available = new Set(tools.filter((tool) => this.registered(tool.name, context.scope) === tool).map((tool) => tool.name));
+    if (available.size === 0) return "";
+    return typeof guidance.text === "string" ? guidance.text : guidance.text([...available].sort());
   }
   /**
-  * Resolve the code runtime or throw the actionable misconfiguration error.
-  * Read at use time (assembly / run_code execution), NOT via static
-  * `inject`: an inject entry would hold `ctx.tools` — and every tool plugin
-  * behind it — hostage to a code runtime existing even under `mode:
-  * 'native'` (the loop's optional-backend idiom, same as
-  * `sessionPersistence`).
-  *
-  * Assembly and `run_code` execution read separately, so the language is not
-  * bound to a request. Harmless while one published backend exists — both
-  * reads return the same flavor — but a reload that swapped in a second
-  * language between them would hand a program written against one SDK to the
-  * other. Binding it is deferred until a second backend ships (the first
-  * point it is testable); rationale in the
-  * [language-dispatch note](../../../../.agents/notes/implemented/feature/2026-07-31-code-mode-language-dispatch.md).
+  * Include another registry's entries in the calling scope; they reach roots
+  * as registrations do. Each query reads the source for the viewing scope.
+  * Descendant scopes inherit the entries, so their restrictions apply; the
+  * including scope's own restrictions do not.
+  * @param registry - source that keeps ownership of its definitions.
+  * @returns the exact disposer that removes this inclusion.
+  * @throws ToolCompositionError when the scope already offers another definition under one of the source's names,
+  * when the source itself offers several definitions under one of them, or when the source includes this service.
   */
-  requireCodeRuntime(mode) {
-    const runtime = this.ctx.get("codeRuntime");
-    if (!runtime) throw new Error(`dsh-tools: mode "${mode}" requires a code runtime \u2014 load a ctx.codeRuntime implementation (e.g. @deepseek-ai/dsh-code-runtime-worker-thread) or set tools mode to "native"`);
-    if (!Object.hasOwn(SDK_RENDERERS, runtime.language)) {
-      const known = Object.keys(SDK_RENDERERS).map((name2) => JSON.stringify(name2)).join(", ");
-      throw new Error(`dsh-tools: no SDK renderer registered for runtime language ${JSON.stringify(runtime.language)} (known: ${known})`);
+  include(registry) {
+    this.read(() => {
+      const layer = this.ownLayer();
+      const sources = [...layer?.includes.values() ?? [], registry];
+      for (const name2 of new Set(registry.getAll().map((definition) => definition.name))) resolveToolCandidate(name2, findToolCandidate(layer?.tools.get(name2), sources, name2, void 0));
+    });
+    return this.layers.effect(this.ctx, (layer) => layer.includes.append(registry), { label: "tools.include()" });
+  }
+  /**
+  * The calling scope's existing layer; the global layer for an unscoped context.
+  * Conflicts are checked against every name a contribution can offer, before it
+  * publishes, so a conflicting plugin fails at load. Later changes inside an
+  * included registry fail the queries that reach them.
+  */
+  ownLayer() {
+    const scope = scopeOf(this.ctx);
+    return scope === void 0 ? this.layers.global : this.layers.peek(scope);
+  }
+  /**
+  * Run one read of contributions, rejecting a read that re-enters through an inclusion.
+  * @param read - lookup over this service's layers and their inclusions.
+  * @returns the lookup result.
+  * @throws ToolCompositionError when an included registry reads this service again.
+  */
+  read(read) {
+    if (this.viewing) throw inclusionCycle();
+    this.viewing = true;
+    try {
+      return read();
+    } finally {
+      this.viewing = false;
     }
-    return runtime;
   }
   /**
-  * Register globally or in the calling agent scope. Scoped tools shadow
-  * globals; duplicates within one layer and the reserved `run_code` name fail.
-  * @param definition - tool schema, execution, and optional finalization/presentation callbacks.
-  * @returns the exact disposer that unregisters the tool.
-  */
-  register(definition) {
-    const name2 = definition.name;
-    const output = definition.output;
-    if (output === void 0 || typeof output !== "object" || typeof output.render !== "function" || output.presentationMeta !== void 0 && typeof output.presentationMeta !== "function") throw new TypeError(`tool "${name2}" must declare output { schema, render, presentationMeta? }`);
-    assertSupportedJsonSchema(output.schema);
-    const timeoutMs = definition.timeoutMs;
-    if (timeoutMs !== void 0 && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) throw new TypeError(`tool "${name2}" timeoutMs must be a positive finite number`);
-    if (name2 === "run_code") throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the Code Mode presentation transport and cannot be registered or shadowed`);
-    return this.layers.effect(this.ctx, (layer) => layer.tools.insert(name2, definition), { label: "tools.register()" });
-  }
-  /**
-  * Restrict global tools for the calling agent scope. Empty filters, unknown
-  * names, scope-local names, and reserved transport names fail. Restrictions
-  * intersect; scoped registrations remain visible.
-  * @param filter - global-tool mask: `allow` (keep only) and/or `deny` (remove).
+  * Restrict inherited tools for the calling scope. Restrictions intersect;
+  * the scope's own registrations and inclusions stay visible. `allow` names
+  * must be ones an inherited registration or inclusion can offer; an
+  * inclusion contributes its unscoped entries, so a tool a provider adds to
+  * Agents later can be allowed in advance. `deny` accepts any name, so a
+  * scope can deny a tool before anything offers it.
+  * @param filter - inherited-tool mask: `allow` (keep only) and/or `deny` (remove).
   * @returns the exact disposer that lifts this restriction.
+  * @throws Error when the context is unscoped, the filter is empty, a name is `run_code`, or an `allow` name is not inherited.
   */
   restrict(filter) {
     const scope = scopeOf(this.ctx);
@@ -3567,810 +4485,310 @@ var ToolRuntime = class extends Service2 {
       ...allow !== void 0 ? { allow: new Set(allow) } : {},
       ...deny !== void 0 ? { deny: new Set(deny) } : {}
     };
-    if ([...allow ?? [], ...deny ?? []].includes("run_code")) throw new Error(`tools.restrict() cannot name reserved Code Mode presentation transport "${RUN_CODE_NAME}"; restrict end-capability tools instead`);
-    const known = this.view(scope).restrictableNames;
-    const unknown = [...allow ?? [], ...deny ?? []].filter((name2) => !known.has(name2));
-    if (unknown.length > 0) throw new Error(`tools.restrict() names unknown global tool${unknown.length > 1 ? "s" : ""} ${unknown.map((n) => `"${n}"`).join(", ")}; known global tools: ${[...known].sort().join(", ") || "(none)"}`);
+    if ([...allow ?? [], ...deny ?? []].includes("run_code")) throw new Error(`tools.restrict() cannot name reserved PTC program entry "${RUN_CODE_NAME}"; restrict the tools programs call instead`);
+    const known = this.names(scope).restrictable;
+    const unknown = (allow ?? []).filter((name2) => !known.has(name2));
+    if (unknown.length > 0) throw new Error(`tools.restrict() names unknown inherited tool${unknown.length > 1 ? "s" : ""} ${unknown.map((n) => `"${n}"`).join(", ")}; known inherited tools: ${[...known].sort().join(", ") || "(none)"}`);
     return this.layers.effect(this.ctx, (layer) => layer.restrictions.append(compiled), { label: "tools.restrict()" });
   }
   /**
-  * Register a monotonic guard after the extensible `tools/pre-execute`
-  * waterfall. A plain-context guard applies globally; one registered through
-  * `agent.ctx` applies only to that agent. Any matching guard may deny by
-  * returning a reason, while no guard can force-allow a call another guard
-  * denied. The exact effect disposer is returned for ordered ownership and
-  * HMR cleanup.
-  * @param guard - synchronous check; a returned string denies the execution.
-  * @returns the exact disposer that unregisters the guard.
+  * Resolve the deciding candidates a scope sees. Restrictions across the scope
+  * chain intersect over inherited tools; the viewing scope's own contributions
+  * remain exempt. The nearest place offering a name decides it.
+  * @param scope - the viewing scope, or undefined for the unscoped view.
+  * @returns visible candidates by name.
   */
-  guard(guard) {
-    return this.layers.effect(this.ctx, (layer) => layer.guards.append(guard), {
-      label: "tools.guard()",
-      notify: false
-    });
-  }
-  /** First monotonic denial from the global then the scope chain's guard layers, farthest first. */
-  guardReason(exec) {
-    const globalReason = this.layers.global.guardReason(exec);
-    if (globalReason !== void 0) return globalReason;
-    if (exec.agent === void 0) return void 0;
-    for (const layer of this.layers.chainLayers(exec.agent)) {
-      const reason = layer.guardReason(exec);
-      if (reason !== void 0) return reason;
-    }
-  }
-  /**
-  * Resolve every registry fact one scope needs in one layer traversal. The
-  * visible map applies restrictions to the INHERITED surface, then the
-  * scope's own registrations and the reserved presentation transport; the
-  * other sets retain the pre-restriction facts needed by restriction and
-  * prompt-order validation.
-  *
-  * A restriction filters what a scope inherits — the global layer and every
-  * ancestor layer on its chain — and never what its OWN layer registers.
-  * That exemption is what a per-child capability filter has to keep intact:
-  * the delegation runtime registers a child's reporting and structured-output
-  * tools into the child's own layer, and a filter naming the capabilities the
-  * child may use must not strip the machinery it answers through.
-  *
-  * Reading the exempt set as "the global layer" instead of "not mine" held
-  * only while every model-facing tool sat in the host composition. Once
-  * presets moved them onto the agent plane they became an ANCESTOR
-  * contribution, so a child's filter silently stopped constraining anything
-  * it was given.
-  * @param scope - the viewing scope (the agent), or undefined for the global view.
-  * @returns the complete derived view for that scope.
-  */
-  view(scope) {
-    const layers = this.layers.chainLayers(scope);
-    const own = this.layers.peek(scope);
-    const inherited = new Map(this.layers.global.tools.entries());
-    for (const layer of layers) {
-      if (layer === own) continue;
-      for (const [name2, definition] of layer.tools.entries()) inherited.set(name2, definition);
-    }
-    const visible = /* @__PURE__ */ new Map();
-    const knownNames = /* @__PURE__ */ new Set();
-    const restrictableNames = /* @__PURE__ */ new Set();
-    for (const [name2, definition] of inherited) {
-      knownNames.add(name2);
-      restrictableNames.add(name2);
-      if (layers.every((layer) => layer.admits(name2))) visible.set(name2, definition);
-    }
-    if (own !== void 0) for (const [name2, definition] of own.tools.entries()) {
-      knownNames.add(name2);
-      visible.set(name2, definition);
-    }
-    if (this.modeFor(scope) !== "native") visible.set(RUN_CODE_NAME, this.requireCodeTransport());
-    return {
-      visible,
-      knownNames,
-      restrictableNames
-    };
-  }
-  /**
-  * Look up a tool as one scope sees it (scoped
-  * shadows global; a restricted-away global reads as absent). Presenters pass
-  * the calling agent so the rendered card matches the definition that
-  * actually executed.
-  * @param name - the tool name as registered.
-  * @param scope - the viewing scope (the agent); omitted = the global view.
-  * @returns the definition the scope resolves, or undefined when none is visible.
-  */
-  get(name2, scope) {
-    return this.view(scope).visible.get(name2);
-  }
-  /**
-  * Resolve the definition that MAY EXECUTE for a call, applying the mode
-  * collapse at the operation boundary that owns it. The registry view
-  * (`get`) is presentation-agnostic; here a MODEL-DIRECT call under `code`
-  * may only name the reserved `run_code` transport, while a nested
-  * sub-dispatch (a `parent` token set — the `run_code` SDK calling a tool
-  * it bound) may call any visible tool. Denial surfaces as `UNKNOWN_TOOL`
-  * through the executor, matching an absent definition.
-  * @param name - the tool name as registered.
-  * @param scope - the viewing scope (the agent); omitted = the global view.
-  * @param nested - whether the call is a transport sub-dispatch, not a model-direct call.
-  * @returns the definition that may run, or undefined when the call must be rejected.
-  */
-  resolveExecution(name2, scope, nested) {
-    const tool = this.get(name2, scope);
-    if (tool === void 0) return void 0;
-    if (this.collapses(name2, scope, nested)) return void 0;
-    return tool;
-  }
-  /**
-  * Project visible definitions onto the allowlisted model-facing schema fields,
-  * excluding execution and presentation callbacks.
-  * @param scope - the viewing scope (the agent); omitted = the global view.
-  * @returns one deep-cloned schema per visible tool.
-  */
-  schemas(scope) {
-    return [...this.view(scope).visible.values()].map((definition) => this.schemaOf(definition, true));
-  }
-  /** Project visible callable tools onto the generated Code Mode SDK contract. */
-  sdkSchemas(scope) {
-    return [...this.view(scope).visible.values()].filter((definition) => definition.name !== RUN_CODE_NAME).map((definition) => {
-      const output = snapshotJsonValue(definition.output.schema);
-      if (output === void 0) throw new Error(`tool "${definition.name}" output schema must be lossless JSON before SDK projection`);
-      return {
-        ...this.schemaOf(definition, true),
-        output
-      };
-    });
-  }
-  /** Project one definition onto the model-facing schema fields. */
-  schemaOf(definition, detachParameters) {
-    const { name: name2, description, parameters } = definition;
-    const detached = detachParameters ? snapshotJsonValue(parameters) : parameters;
-    if (detached === void 0) throw new Error(`tool "${name2}" parameters must be lossless JSON before schema projection`);
-    return {
-      name: name2,
-      description,
-      parameters: detached
-    };
-  }
-  /**
-  * Classify a pending call through the caller's visible tool definition. Only
-  * an exact `true` is parallel; unknown, hidden, undeclared, invalid, or
-  * throwing classifiers are exclusive.
-  * @param exec - call name, parsed arguments, and optional agent scope.
-  * @returns the fail-closed scheduling mode.
-  */
-  executionMode(exec) {
-    const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0);
-    if (!tool?.isConcurrencySafe) return { kind: "exclusive" };
-    try {
-      return tool.isConcurrencySafe(exec.arguments) === true ? { kind: "parallel" } : { kind: "exclusive" };
-    } catch {
-      return { kind: "exclusive" };
-    }
-  }
-  /**
-  * Run the `tools/code-dispatch-log` waterfall over one settled sub-dispatch
-  * and return the content the bridge should log on `tool/code-dispatch`.
-  * Contained: when a listener throws, the method logs the original settled
-  * content; that failure must not fail the dispatch or omit the settle event. Private:
-  * the ONE consumer is the `run_code` bridge this registry constructs, which
-  * receives it as a capability parameter (the `requireRuntime` idiom) — the
-  * waterfall, not this invoker, is the public extension point.
-  */
-  async shapeDispatchLog(dispatch) {
-    try {
-      return await this.ctx.waterfall(scopeTarget(this, dispatch.agent), "tools/code-dispatch-log", dispatch, () => Promise.resolve(dispatch.content));
-    } catch (error) {
-      this.ctx.logger.warn(`tools: code-dispatch-log listener failed for ${dispatch.name}: ${errorMessage(error)}; logging the original settled content`);
-      return dispatch.content;
-    }
-  }
-  /**
-  * Whether the `code` mode collapse denies a model-direct call: only the
-  * reserved `run_code` transport may be named. Nested sub-dispatches (a
-  * `parent` token set) bypass the collapse. One home for the
-  * security-relevant predicate, shared by {@link resolveExecution} and
-  * {@link createExecution} so the two can never drift apart.
-  *
-  * Resolved through {@link modeFor}, NOT `defaultMode`: an agent given `code`
-  * by an agent preset under a native deployment is the composition
-  * `dsh-agent-tool-presentation` exists for, and reading the deployment default would
-  * leave exactly that agent uncollapsed — announcing one surface while
-  * executing another, which is the bypass this collapse closes.
-  * @param name - the tool name as registered.
-  * @param scope - the viewing scope whose effective presentation mode applies.
-  * @param nested - whether the call is a transport sub-dispatch, not a model-direct call.
-  */
-  collapses(name2, scope, nested) {
-    return !nested && this.modeFor(scope) === "code" && name2 !== "run_code";
-  }
-  /**
-  * Execute through pre-policy, guards, around-dispatch, post-policy,
-  * definition-owned content finalization, and final notification. Tool and
-  * listener failures resolve as materialized error results; an invisible tool
-  * reports `UNKNOWN_TOOL`. The returned outcome is the same lossless, frozen
-  * snapshot final observers receive. Cancellation
-  * arriving after entry and before final result materialization skips a
-  * not-yet-started body with `ABORTED_BEFORE_DISPATCH` or replaces a
-  * successful started outcome with `ABORTED`; already-started work is still
-  * drained and may retain a tool-owned structured error.
-  * @param exec - the typed same-process call input. The registry assigns its
-  *   correlation token before policy begins.
-  * @returns the materialized final result.
-  */
-  async execute(exec) {
-    return this.prepareExecution(exec, (prepared) => this.completeScheduledExecution(prepared));
-  }
-  async completeScheduledExecution(prepared) {
-    switch (prepared.kind) {
-      case "dispatch": {
-        const dispatched = await this.dispatchScheduledExecution(prepared.exec);
-        return dispatched.kind === "post-result" ? await this.finalizeScheduledExecution(prepared.exec, dispatched.result) : this.finishScheduledExecution(prepared.exec, dispatched.result);
+  visible(scope) {
+    return this.read(() => {
+      const layers = this.layers.chainLayers(scope);
+      const own = this.layers.peek(scope);
+      const inherited = this.layers.global.candidates(scope);
+      for (const layer of layers) {
+        if (layer === own) continue;
+        for (const [name2, candidate] of layer.candidates(scope)) inherited.set(name2, candidate);
       }
-      case "post-result":
-        return await this.finalizeScheduledExecution(prepared.exec, prepared.result);
-      case "final-result":
-        return this.finishScheduledExecution(prepared.exec, prepared.result);
-      /* v8 ignore next -- closed-union exhaustiveness guard */
-      default:
-        return assertNever(prepared, "scheduled tool preparation");
-    }
-  }
-  createExecution(exec) {
-    const deferredContexts = [];
-    const token = createExecutionToken();
-    const callId = exec.callId;
-    const rootCallId = exec.rootCallId ?? callId;
-    const name2 = exec.name;
-    const agent = exec.agent;
-    const parent = exec.parent;
-    const signal = exec.signal;
-    const visible = this.get(name2, agent);
-    const collapsed = visible !== void 0 && this.collapses(name2, agent, parent !== void 0);
-    const concludingExecutions = this.concludingExecutions;
-    const base = {
-      token,
-      callId,
-      rootCallId,
-      name: name2,
-      signal,
-      ...agent !== void 0 ? { agent } : {},
-      ...parent !== void 0 ? { parent } : {},
-      deferContext(context) {
-        deferredContexts.push(context);
-      },
-      concludeTurn() {
-        concludingExecutions.add(this);
-      }
-    };
-    const capturedFinalizer = visible?.finalizeContent?.bind(visible);
-    const finalizerFor = () => collapsed && !signal.aborted ? void 0 : capturedFinalizer;
-    try {
-      const detached = snapshotJsonValue(exec.arguments);
-      if (detached === void 0) throw new TypeError("tool execution arguments must be losslessly JSON-serializable");
-      const execution = {
-        ...base,
-        arguments: deepFreeze(detached)
-      };
-      this.deferredContexts.set(execution, deferredContexts);
-      this.contentFinalizers.set(execution, finalizerFor());
-      this.cancellationStates.set(execution, {
-        callerSignal: signal,
-        bodyInvoked: false
-      });
-      if (collapsed) {
-        if (signal.aborted) return {
-          kind: "final-result",
-          exec: execution,
-          result: toolAbortedBeforeDispatchResult()
-        };
-        return {
-          kind: "final-result",
-          exec: execution,
-          result: toolErrorResult(new ToolNotFoundError(name2, `only \`${RUN_CODE_NAME}\` is callable directly \u2014 call \`${name2}\` from inside a \`${RUN_CODE_NAME}\` program instead`))
-        };
-      }
-      return {
-        kind: "ready",
-        exec: execution
-      };
-    } catch (error) {
-      const execution = {
-        ...base,
-        arguments: void 0
-      };
-      this.contentFinalizers.set(execution, finalizerFor());
-      return {
-        kind: "final-result",
-        exec: execution,
-        result: toolErrorResult(error)
-      };
-    }
-  }
-  /**
-  * Run the ordered pre-execute and monotonic guard stages for the scheduler.
-  * @param input - the caller-supplied execution input.
-  * @returns the prepared execution plus the next scheduler stage.
-  * @internal
-  */
-  async prepareScheduledExecution(input) {
-    return this.prepareExecution(input, (prepared) => prepared);
-  }
-  async prepareExecution(input, next) {
-    const created = this.createExecution(input);
-    if (created.kind !== "ready") return next(created);
-    const exec = created.exec;
-    if (this.callerCancelled(exec)) return next({
-      kind: "final-result",
-      exec,
-      result: toolAbortedBeforeDispatchResult()
-    });
-    try {
-      const carrier = scopeTarget(this, exec.agent);
-      const gate = await this.ctx.waterfall(carrier, "tools/pre-execute", exec, () => Promise.resolve({ kind: "allow" }));
-      const askResolution = gate.kind === "ask" ? await this.serviceAsk(exec, gate) : {
-        decision: gate,
-        approvalCancelled: false
-      };
-      const { decision } = askResolution;
-      if (this.callerCancelled(exec) && askResolution.approvalCancelled) return await next({
-        kind: "post-result",
-        exec,
-        result: toolAbortedBeforeDispatchResult()
-      });
-      const denialReason = decision.kind === "allow" ? this.guardReason(exec) : decision.reason;
-      if (denialReason !== void 0) return await next({
-        kind: "post-result",
-        exec,
-        result: this.materializeFinalResult({
-          content: [{
-            type: "text",
-            text: `Error: ${denialReason}`
-          }],
-          isError: true,
-          error: { message: denialReason }
-        })
-      });
-      if (this.callerCancelled(exec)) return await next({
-        kind: "post-result",
-        exec,
-        result: toolAbortedBeforeDispatchResult()
-      });
-      return await next({
-        kind: "dispatch",
-        exec
-      });
-    } catch (error) {
-      return next({
-        kind: "final-result",
-        exec,
-        result: toolErrorResult(error)
-      });
-    }
-  }
-  /** Whether the original caller signal is currently aborted. */
-  callerCancelled(exec) {
-    const state = this.cancellationStates.get(exec);
-    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
-    return state.callerSignal.aborted;
-  }
-  /** Canonical cancellation outcome selected by whether the tool body started. */
-  cancellationResult(exec, prior) {
-    const state = this.cancellationStates.get(exec);
-    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
-    return state.bodyInvoked ? toolAbortedResult(prior) : toolAbortedBeforeDispatchResult(prior);
-  }
-  /**
-  * Dispatch the registered body with the original caller signal fused back
-  * into any around-wrapper replacement. Cancellation never abandons the body:
-  * a started promise reaches quiescence before its outcome becomes `ABORTED`.
-  */
-  async dispatchToolBody(exec) {
-    const state = this.cancellationStates.get(exec);
-    if (state === void 0) throw new Error("tool registry scheduler invariant violated: missing cancellation state");
-    const wrapperSignal = exec.signal;
-    const fused = fuseToolSignals(state.callerSignal, wrapperSignal);
-    const signal = fused.signal;
-    if (isAborted(signal)) {
-      fused.dispose();
-      return toolAbortedBeforeDispatchResult();
-    }
-    exec.signal = signal;
-    try {
-      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0);
-      if (!tool) throw new ToolNotFoundError(exec.name);
-      state.bodyInvoked = true;
-      const returned = await tool.execute(exec.arguments, exec);
-      const result2 = this.createSuccessResult(exec, tool, returned);
-      return isAborted(signal) ? toolAbortedResult(result2) : result2;
-    } catch (error) {
-      return toolErrorResult(error);
-    } finally {
-      fused.dispose();
-      exec.signal = wrapperSignal;
-    }
-  }
-  /**
-  * Run around-dispatch and the tool body. Tool and unknown-tool failures still
-  * receive post-execute; pipeline failures are already final.
-  * @param exec - the prepared execution.
-  * @returns whether the result still needs post-execute.
-  * @internal
-  */
-  async dispatchScheduledExecution(exec) {
-    try {
-      const mutableExec = exec;
-      const carrier = scopeTarget(this, exec.agent);
-      const result2 = await this.ctx.waterfall(carrier, "tools/execute", mutableExec, () => this.dispatchToolBody(mutableExec));
-      const normalized = this.normalizeDispatchResult(exec, result2);
-      const deferredContexts = this.deferredContexts.get(exec);
-      if (deferredContexts === void 0) throw new Error("tool registry scheduler invariant violated: unprepared execution");
-      const resultWithDeferredContexts = deferredContexts.length === 0 ? normalized : this.markCanonical(exec, {
-        ...normalized,
-        additionalContexts: [...deferredContexts, ...normalized.additionalContexts ?? []]
-      });
-      return {
-        kind: "post-result",
-        result: this.callerCancelled(exec) && !resultWithDeferredContexts.isError ? this.cancellationResult(exec, resultWithDeferredContexts) : resultWithDeferredContexts
-      };
-    } catch (error) {
-      return {
-        kind: "final-result",
-        result: toolErrorResult(error)
-      };
-    }
-  }
-  /**
-  * Run ordered post-execute, then apply definition-owned content finalization,
-  * materialize, and notify the final outcome.
-  * @param exec - the prepared execution.
-  * @param result - dispatch/pre result that still needs post-execute.
-  * @returns the materialized final result.
-  * @internal
-  */
-  async finalizeScheduledExecution(exec, result2) {
-    try {
-      const postResult = await this.postExecute(exec, result2);
-      return this.finishScheduledExecution(exec, this.callerCancelled(exec) && !postResult.isError ? this.cancellationResult(exec, postResult) : postResult);
-    } catch (error) {
-      return this.finishScheduledExecution(exec, toolErrorResult(error));
-    }
-  }
-  /**
-  * Materialize the candidate, apply definition-owned content finalization,
-  * then materialize and notify the authoritative result.
-  * @param exec - the prepared execution.
-  * @param result - final result.
-  * @returns the materialized final result.
-  * @internal
-  */
-  finishScheduledExecution(exec, result2) {
-    let materializedResult;
-    try {
-      materializedResult = this.materializeFinalResult(result2);
-    } catch (error) {
-      materializedResult = this.materializeFinalResult(toolErrorResult(error));
-    }
-    let finalResult;
-    try {
-      finalResult = this.materializeFinalResult(this.applyFinalContent(exec, materializedResult));
-    } catch (error) {
-      finalResult = this.materializeFinalResult(toolErrorResult(error));
-    }
-    this.notifyResult(exec, finalResult);
-    return finalResult;
-  }
-  /** Apply the snapshotted tool-owned content transform without exposing other result fields. */
-  applyFinalContent(exec, result2) {
-    const finalizeContent = this.contentFinalizers.get(exec);
-    if (finalizeContent === void 0) return result2;
-    const content = finalizeContent(exec, result2);
-    return content === void 0 ? result2 : {
-      ...result2,
-      content
-    };
-  }
-  /** Notify observers without exposing a mutation or error channel into the outcome. */
-  notifyResult(exec, result2) {
-    Object.freeze(exec);
-    const { name: toolName, callId } = exec;
-    const reportFailure = (error) => {
-      this.ctx.logger.warn(`tool "${toolName}" (${callId}): tools/result observer failed: ${errorMessage(error)}`);
-    };
-    const callbacks = this.ctx.events.dispatch("emit", [
-      scopeTarget(this, exec.agent),
-      "tools/result",
-      exec,
-      result2
-    ]);
-    for (const callback of callbacks) try {
-      const returned = callback(exec, result2);
-      Promise.resolve(returned).catch(reportFailure);
-    } catch (error) {
-      reportFailure(error);
-    }
-  }
-  /**
-  * Resolve an `ask` decision to allow/deny through the approval seam. The
-  * seam is consumed opportunistically with `ctx.get('approval')` — a
-  * deployment that composes no ApprovalService keeps the historical degrade
-  * to deny, and an unmount mid-session degrades the same way on the next ask.
-  * An agent-less execution also degrades: without an agent there is no
-  * session to audit to and no UI to route to. Otherwise the outcome maps
-  * one-to-one — `allowed-once` proceeds; the three non-grants deny with
-  * distinct reasons so the model can tell a human "no" from an absent
-  * approval channel.
-  */
-  async serviceAsk(exec, ask) {
-    const approval = this.ctx.get("approval");
-    if (approval === void 0) return {
-      decision: {
-        kind: "deny",
-        reason: ask.reason ?? `tool "${exec.name}" requires approval (not yet supported)`
-      },
-      approvalCancelled: false
-    };
-    if (exec.agent === void 0) return {
-      decision: {
-        kind: "deny",
-        reason: `tool "${exec.name}" requires approval, but the call has no agent to route it through`
-      },
-      approvalCancelled: false
-    };
-    const outcome = await approval.request({
-      agent: exec.agent,
-      toolName: exec.name,
-      callId: exec.callId,
-      ...ask.reason !== void 0 ? { reason: ask.reason } : {},
-      signal: exec.signal
-    });
-    switch (outcome) {
-      case "allowed-once":
-        return {
-          decision: { kind: "allow" },
-          approvalCancelled: false
-        };
-      case "rejected":
-        return {
-          decision: {
-            kind: "deny",
-            reason: `the user rejected tool "${exec.name}"`
-          },
-          approvalCancelled: false
-        };
-      case "cancelled":
-        return {
-          decision: {
-            kind: "deny",
-            reason: `approval for tool "${exec.name}" was cancelled`
-          },
-          approvalCancelled: true
-        };
-      case "unavailable":
-        return {
-          decision: {
-            kind: "deny",
-            reason: `tool "${exec.name}" requires approval, but no approval channel is available`
-          },
-          approvalCancelled: false
-        };
-      default:
-        return assertNever(outcome, "ApprovalOutcome");
-    }
-  }
-  /**
-  * Run the `tools/post-execute` waterfall over a dispatched `result` and apply
-  * its {@link PostToolDecision}: `accept` keeps the call successful (replacing
-  * `content` when given), `block` turns it into an `isError` whose content is
-  * the corrective `feedback`. Either decision may attach `additionalContexts`,
-  * which are ferried on the returned result for the loop's active-batch FIFO.
-  * Context deferred by the tool body survives an accepted result but is
-  * discarded when the outer call is blocked; a block exposes only context the
-  * blocking decision explicitly supplied.
-  * Runs inside `execute`'s outer try/catch (a throwing listener → isError).
-  */
-  async postExecute(exec, result2) {
-    const decision = await this.ctx.waterfall(scopeTarget(this, exec.agent), "tools/post-execute", exec, result2, () => Promise.resolve({ kind: "accept" }));
-    const decisionContexts = decision.additionalContexts ?? [];
-    if (decision.kind === "block") {
-      const message = failureMessageFromContent(decision.feedback);
-      return this.markCanonical(exec, {
-        content: decision.feedback,
-        isError: true,
-        error: { message },
-        ...decisionContexts.length > 0 ? { additionalContexts: decisionContexts } : {}
-      });
-    }
-    if (Object.hasOwn(decision, "content") && Object.hasOwn(decision, "value")) throw new TypeError("tools/post-execute accept decision cannot replace both value and content");
-    const additionalContexts = [...result2.additionalContexts ?? [], ...decisionContexts];
-    if (Object.hasOwn(decision, "value")) {
-      if (result2.isError) throw new TypeError("tools/post-execute cannot replace the value of a failed result");
-      const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0);
-      if (tool === void 0) throw new ToolNotFoundError(exec.name);
-      const replaced = this.createSuccessResult(exec, tool, decision.value);
-      return this.markCanonical(exec, {
-        ...replaced,
-        ...additionalContexts.length > 0 ? { additionalContexts } : {}
-      });
-    }
-    return this.markCanonical(exec, {
-      ...result2,
-      ...decision.content !== void 0 ? { content: decision.content } : {},
-      ...additionalContexts.length > 0 ? { additionalContexts } : {}
+      const visible = /* @__PURE__ */ new Map();
+      for (const [name2, candidate] of inherited) if (layers.every((layer) => layer.admits(name2))) visible.set(name2, candidate);
+      for (const [name2, candidate] of own?.candidates(scope) ?? []) visible.set(name2, candidate);
+      return visible;
     });
   }
-  /** Registry-normalized results and the exact dispatch that validated each value. */
-  canonicalResults = /* @__PURE__ */ new WeakMap();
-  /** Mark one registry-normalized result as canonical only for its owning dispatch. */
-  markCanonical(exec, result2) {
-    this.canonicalResults.set(result2, exec.token);
-    return result2;
+  /**
+  * Collect the names a scope's contributions can offer before restrictions,
+  * including every entry its inclusions offer to any Agent.
+  * @param scope - the viewing scope, or undefined for the unscoped view.
+  * @returns known and restrictable names.
+  */
+  names(scope) {
+    return this.read(() => {
+      const layers = this.layers.chainLayers(scope);
+      const own = this.layers.peek(scope);
+      const inheritedLayers = [this.layers.global, ...layers.filter((layer) => layer !== own)];
+      const restrictable = new Set(inheritedLayers.flatMap((layer) => layer.names()));
+      return {
+        restrictable,
+        known: /* @__PURE__ */ new Set([...restrictable, ...own?.names() ?? []])
+      };
+    });
   }
-  /** Snapshot, validate, render, and optionally project one successful body value. */
-  createSuccessResult(exec, tool, candidate) {
-    const detached = snapshotToolValue(tool.name, candidate);
-    const violations = validateJsonSchemaValue(tool.output.schema, detached, "value");
-    if (violations.length > 0) throw new ToolOutputError(tool.name, violations);
-    const value = deepFreeze(detached);
-    let rendered;
-    try {
-      rendered = tool.output.render(exec.arguments, value);
-    } catch (error) {
-      throw projectionError(tool.name, "render", error);
-    }
-    const content = snapshotProjection(tool.name, "render", rendered);
-    let meta;
-    if (exec.parent === void 0 && tool.output.presentationMeta !== void 0) {
-      let projected;
-      try {
-        projected = tool.output.presentationMeta(exec.arguments, value);
-      } catch (error) {
-        throw projectionError(tool.name, "presentationMeta", error);
+  /**
+  * Resolve one registration as a scope sees it: nearer contributions shadow
+  * farther ones, and a restricted inherited tool reads as absent.
+  * @param name - the tool name as registered or included.
+  * @param scope - the viewing scope (the agent); omitted selects the unscoped view.
+  * @returns the registration the scope resolves, or undefined when none is visible.
+  * @throws ToolCompositionError when the deciding scope offers several definitions.
+  */
+  registered(name2, scope) {
+    return resolveToolCandidate(name2, this.read(() => {
+      const layers = this.layers.chainLayers(scope);
+      const own = this.layers.peek(scope);
+      const owned = own?.candidate(name2, scope);
+      if (owned !== void 0) return owned;
+      if (!layers.every((layer) => layer.admits(name2))) return void 0;
+      for (const layer of layers.toReversed()) {
+        if (layer === own) continue;
+        const inherited = layer.candidate(name2, scope);
+        if (inherited !== void 0) return inherited;
       }
-      meta = snapshotProjection(tool.name, "presentationMeta", projected);
-    }
-    const concludesTurn = this.concludingExecutions.has(exec);
-    return this.markCanonical(exec, this.materializeFinalResult({
-      isError: false,
-      value,
-      content,
-      ...meta !== void 0 ? { meta } : {},
-      ...concludesTurn ? { concludesTurn: true } : {}
+      return this.layers.global.candidate(name2, scope);
     }));
   }
-  /** Normalize an around-dispatch wrapper's authored result through the owning output contract. */
-  normalizeDispatchResult(exec, result2) {
-    if (this.canonicalResults.get(result2) === exec.token) return result2;
-    if (result2.isError) return this.markCanonical(exec, {
-      isError: true,
-      error: result2.error,
-      content: result2.content,
-      ...result2.meta !== void 0 ? { meta: result2.meta } : {},
-      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
-    });
-    const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0);
-    if (tool === void 0) throw new ToolNotFoundError(exec.name);
-    const normalized = this.createSuccessResult(exec, tool, result2.value);
-    return this.markCanonical(exec, {
-      ...normalized,
-      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
-    });
+  /**
+  * Resolve one entry of the root a scope selects: a native root resolves the
+  * scope's registrations, a PTC root only its program entry.
+  * @param name - entry name.
+  * @param scope - the viewing scope (the agent); omitted reads the root the unscoped context selects.
+  * @returns the root's entry, or undefined when the root has none with that name.
+  * @throws ToolRegistryUnavailableError when the scope's selected root is missing or unloaded.
+  * @throws ToolCompositionError when the deciding scope offers several definitions, or when the root
+  * or an included registry reads `ctx.tools`.
+  */
+  get(name2, scope) {
+    return this.callRoot(() => this.selectRoot(scope).get(name2, scope));
   }
-  /** Materialize the authoritative commit outcome once, immediately before `tools/result`. */
-  materializeFinalResult(result2) {
-    const presentation = {
-      content: result2.content,
-      ...result2.meta !== void 0 ? { meta: result2.meta } : {},
-      ...result2.additionalContexts !== void 0 ? { additionalContexts: result2.additionalContexts } : {}
+  /**
+  * List the entries of the root a scope selects, which its model steps
+  * declare: a native root lists the scope's registrations after shadowing and
+  * restrictions, a PTC root only its program entry.
+  * @param scope - the viewing scope (the agent); omitted reads the root the unscoped context selects.
+  * @returns the root's entries.
+  * @throws ToolRegistryUnavailableError when the scope's selected root is missing or unloaded.
+  * @throws ToolCompositionError when a visible name has several definitions in its deciding scope, or
+  * when the root or an included registry reads `ctx.tools`.
+  */
+  getAll(scope) {
+    return this.callRoot(() => resolveToolList(this.selectRoot(scope).getAll(scope)));
+  }
+  /**
+  * Run one call into a root registry. A root receives the registrations from
+  * `setRoot()`, so a root that reads `ctx.tools` during the call would read
+  * itself; that read fails instead of recursing. A read that arrives while the
+  * registrations are being read comes from an included registry and fails as
+  * an inclusion cycle.
+  * @param call - lookup or inclusion on a root registry.
+  * @returns the call's result.
+  * @throws ToolCompositionError when the root or an included registry reads `ctx.tools` during the call.
+  */
+  callRoot(call) {
+    if (this.viewing) throw inclusionCycle();
+    if (this.callingRoot) throw new ToolCompositionError("a root tool registry must not include or read ctx.tools; ctx.tools.setRoot() gives the root the registrations each scope sees");
+    this.callingRoot = true;
+    try {
+      return call();
+    } finally {
+      this.callingRoot = false;
+    }
+  }
+  /**
+  * Select the root registry for the calling scope; an unscoped call selects
+  * the root for every scope without its own. Agents use the nearest selected root. The
+  * root includes the registrations each viewing scope sees, and keeps them
+  * after unloading so accepted batches settle their calls; selecting the
+  * same registry again does not include them twice. A root must not include
+  * or read `ctx.tools`: such a read fails with `ToolCompositionError` when
+  * the root is selected or, for a root that reads it later, in the lookup or
+  * batch that reaches it. Register tools through `ctx.tools`: a tool
+  * registered directly in a root skips the scope's conflict check, so another
+  * definition registered under its name through `ctx.tools` is accepted and
+  * the next `ctx.tools.getAll()` throws. Selecting or unloading a root emits
+  * `tools/change`; every observer runs, and an observer that throws fails the
+  * selection, which restores the scope's earlier selection, or none, and
+  * emits `tools/change` again.
+  * @param registry - initialized root owned by the contributing plugin.
+  * @returns the effect disposer. Unloading leaves the selection unavailable until it is replaced.
+  * @throws Error when the calling scope already has a live root.
+  * @throws ToolCompositionError when the root's own entries conflict with the registrations, or when the root reads `ctx.tools`.
+  * @throws an `AggregateError` whose `errors` holds the observer failures when a `tools/change` observer fails the selection.
+  */
+  setRoot(registry) {
+    const scope = scopeOf(this.ctx);
+    const key = scope ?? this.unscoped;
+    const existing = this.roots.get(key);
+    if (existing?.registry !== void 0) throw new Error("Only one root tool registry may be installed in each scope");
+    const record = { registry };
+    const select = (selection) => {
+      if (selection === void 0) this.roots.delete(key);
+      else this.roots.set(key, selection);
     };
-    if (result2.isError) return materializePresentation({
-      isError: true,
-      error: result2.error,
-      ...presentation
-    });
-    return deepFreeze({
-      ...materializePresentation({
-        isError: false,
-        ...presentation,
-        ...result2.concludesTurn === true ? { concludesTurn: true } : {}
-      }),
-      value: result2.value
-    });
+    return this.ctx.effect(function* () {
+      const undo = this.callRoot(() => {
+        const removeInclusion = this.includedRoots.has(registry) ? void 0 : registry.include(this.registrations);
+        try {
+          resolveToolList(registry.getAll(scope));
+        } catch (error) {
+          removeInclusion?.();
+          throw error;
+        }
+        return removeInclusion;
+      });
+      select(record);
+      let committed = false;
+      yield () => {
+        if (committed) record.registry = void 0;
+        else {
+          select(existing);
+          undo?.();
+        }
+        this.notifyChange();
+      };
+      this.notifyChange();
+      committed = true;
+      this.includedRoots.add(registry);
+    }.bind(this), "tools.setRoot()");
+  }
+  /**
+  * Resolve the nearest root selected along the scope chain, ending with the unscoped selection.
+  * @param scope - Agent or preset scope; omitted reads only the unscoped selection.
+  * @returns the selected root; throws when it is missing or unloaded.
+  */
+  selectBaseRoot(scope) {
+    const record = [...scopeChainOf(scope), this.unscoped].map((key) => this.roots.get(key)).find((found) => found !== void 0);
+    if (record?.registry === void 0) throw new ToolRegistryUnavailableError();
+    return record.registry;
+  }
+  /**
+  * The registry that answers a scope's lookups: the nearest host
+  * registry, which reads the scope's root, else the root itself.
+  * @param scope - Agent or preset scope; omitted reads only the unscoped selections.
+  * @throws ToolRegistryUnavailableError when the scope's root is missing or unloaded.
+  */
+  selectRoot(scope) {
+    const root = this.selectBaseRoot(scope);
+    return [...scopeChainOf(scope), this.unscoped].map((key) => this.hosts.get(key)).find((found) => found !== void 0) ?? root;
+  }
+  /**
+  * Select the execution host registry for the calling scope and the scopes
+  * below it without their own. `ctx.tools` includes the root each viewing
+  * scope selects in it, resolved at every query, so it stays above any root
+  * the scope selects, including one that loads later or reloads; lookups,
+  * declarations, and calls then go through it. It offers the root's entries
+  * on execution hosts, such as copies with `resolveHost` whose
+  * `origin` names the root's definition, and must not read `ctx.tools`.
+  * Selecting or removing it emits `tools/change`.
+  * @param registry - the execution host registry; its `include()` receives, once, a view of the root each scope selects.
+  * @returns the effect disposer that removes the registry and its inclusion.
+  * @throws Error when the calling scope already has a host registry.
+  * @throws ToolCompositionError when the registry reads `ctx.tools` or offers conflicting entries for the calling scope's root.
+  */
+  setHosts(registry) {
+    const scope = scopeOf(this.ctx);
+    const key = scope ?? this.unscoped;
+    if (this.hosts.has(key)) throw new Error("Only one tool host registry may be set in each scope");
+    return this.ctx.effect(function* () {
+      const removeInclusion = this.callRoot(() => registry.include({
+        get: (name2, viewer) => this.selectBaseRoot(viewer).get(name2, viewer),
+        getAll: (viewer) => this.selectBaseRoot(viewer).getAll(viewer)
+      }));
+      this.hosts.set(key, registry);
+      yield () => {
+        this.hosts.delete(key);
+        removeInclusion();
+        this.notifyChange();
+      };
+      if ([...scopeChainOf(scope), this.unscoped].map((found) => this.roots.get(found)).find((found) => found !== void 0)?.registry !== void 0) this.callRoot(() => resolveToolList(registry.getAll(scope)));
+      this.notifyChange();
+    }.bind(this), "tools.setHosts()");
+  }
+  /**
+  * Execute a complete batch of calls to the entries of the root the Agent
+  * selects, or the unscoped context's root for a standalone call. Each call runs the entry the root
+  * resolves for the Agent; with a model step, only the exact entry the step
+  * declared, and any other call fails as `UNKNOWN_TOOL`. A call naming a
+  * tool the Agent can reach only from the root's entries, such as a program
+  * binding, fails as `UNKNOWN_TOOL` before `tools/pre-execute`, approval,
+  * guards, and execution wrappers, and its message names the entries the
+  * Agent can call directly. An accepted batch settles through the root it
+  * started with even if that root unloads. With log, root call/result events are committed to
+  * the Agent's Session; without log, they are omitted. One outcome is
+  * returned per input call in input order, including skipped calls on abort,
+  * and the batch never settles while started work is still running.
+  * Internal failures reject with ToolBatchExecutionError after draining,
+  * preserving committed outcomes and context; callers must stop dependent
+  * work and repair missing log results.
+  * @param input - original calls, cancellation, optional concurrency override, Agent, model step, and logging step.
+  * @returns settled results, deferred context, and whether a success concludes the turn.
+  * @throws ToolRegistryUnavailableError when the Agent's selected root is missing or unloaded.
+  */
+  async execute(input) {
+    const root = this.selectRoot(input.agent);
+    return executeToolBatch(input, new ToolExecutionPipeline(this.ctx, {
+      get: (name2, scope, toolStep) => {
+        const entry = this.callRoot(() => root.get(name2, scope));
+        return entry !== void 0 && (toolStep?.declares(entry) ?? true) ? entry : void 0;
+      },
+      reject: (exec) => {
+        if (this.callRoot(() => root.get(exec.name, exec.agent)) !== void 0) return void 0;
+        if (this.registered(exec.name, exec.agent) === void 0) return void 0;
+        const callable = exec.toolStep === void 0 ? this.callRoot(() => root.getAll(exec.agent)) : exec.toolStep.declarations.filter((entry) => this.callRoot(() => root.get(entry.name, exec.agent)) === entry);
+        return new ToolNotFoundError(exec.name, [...new Set(callable.map((entry) => entry.name))]);
+      }
+    }));
+  }
+  /**
+  * Register a monotonic denial in the calling scope.
+  * @param guard - evaluated after extensible pre-execute policy by the shared pipeline.
+  * @returns the effect disposer that removes this guard.
+  */
+  guard(guard) {
+    return this.guards.effect(this.ctx, (layer) => layer.guards.append(guard), { label: "tools.guard()" });
+  }
+  /**
+  * Check global and inherited guards after pre-execute policy and approval resolve.
+  * @param exec - invocation whose guards are checked before dispatch.
+  * @returns the first denial with its optional structured identity, or undefined when no guard denies.
+  */
+  checkGuards(exec) {
+    for (const layer of [this.guards.global, ...this.guards.chainLayers(exec.agent)]) for (const guard of layer.guards.values()) {
+      const denial = guard(exec);
+      if (denial !== void 0) return typeof denial === "string" ? { reason: denial } : denial;
+    }
   }
 };
-function createExecutionToken() {
-  return Symbol("dsh.tool.execution");
-}
-function toolErrorResult(error) {
-  const info = errorInfo(error);
-  const message = errorMessage(error);
-  return {
-    content: [{
-      type: "text",
-      text: `Error: ${message}`
-    }],
-    isError: true,
-    error: {
-      message,
-      ...info ? { info } : {}
-    }
-  };
-}
-function isAborted(signal) {
-  return signal.aborted;
-}
-function fuseToolSignals(caller, wrapper) {
-  if (caller === wrapper) return {
-    signal: caller,
-    dispose() {
-    }
-  };
-  const controller = new AbortController();
-  let listening = false;
-  const dispose = () => {
-    if (!listening) return;
-    listening = false;
-    caller.removeEventListener("abort", abortFromCaller);
-    wrapper.removeEventListener("abort", abortFromWrapper);
-  };
-  const abortFrom = (source) => {
-    const reason = source.reason;
-    controller.abort(reason);
-    dispose();
-  };
-  const abortFromCaller = () => {
-    abortFrom(caller);
-  };
-  const abortFromWrapper = () => {
-    abortFrom(wrapper);
-  };
-  if (wrapper.aborted) abortFromWrapper();
-  else if (caller.aborted) abortFromCaller();
-  else {
-    listening = true;
-    caller.addEventListener("abort", abortFromCaller, { once: true });
-    wrapper.addEventListener("abort", abortFromWrapper, { once: true });
-  }
-  return {
-    signal: controller.signal,
-    dispose
-  };
-}
-function toolAbortedResult(prior) {
-  const additionalContexts = prior?.additionalContexts ?? [];
-  return {
-    content: [{
-      type: "text",
-      text: "Error: tool call aborted"
-    }],
-    isError: true,
-    error: {
-      message: "tool call aborted",
-      info: {
-        name: "AbortError",
-        code: TOOL_ABORTED
-      }
-    },
-    ...additionalContexts.length > 0 ? { additionalContexts } : {}
-  };
-}
-function toolAbortedBeforeDispatchResult(prior) {
-  const additionalContexts = prior?.additionalContexts ?? [];
-  return {
-    content: [{
-      type: "text",
-      text: "Error: tool call aborted before dispatch"
-    }],
-    isError: true,
-    error: {
-      message: "tool call aborted before dispatch",
-      info: {
-        name: "AbortError",
-        code: TOOL_ABORTED_BEFORE_DISPATCH
-      }
-    },
-    ...additionalContexts.length > 0 ? { additionalContexts } : {}
-  };
+function inclusionCycle() {
+  return new ToolCompositionError("tool registry inclusion cycle reaches ctx.tools");
 }
 
 // src/agent-capabilities.ts
 import { readFile as readFile2, stat } from "node:fs/promises";
 import { basename } from "node:path";
 var OPERATIONS = ["status", "open_pet", "open_settings", "set_theme", "import_theme", "set_scale", "set_movement", "set_summon", "set_voice", "create_launcher"];
-function result(message, snapshot) {
+function result(message, snapshot2) {
   return {
     ok: true,
     message,
-    activeTheme: snapshot.config.themeId,
-    scale: snapshot.config.scale,
-    petAutoStart: snapshot.config.autoLaunch,
-    voiceInput: { enabled: snapshot.config.voiceInputEnabled, provider: snapshot.config.voiceProvider, language: snapshot.config.voiceLanguage },
-    installedThemes: snapshot.themes.map(({ id, name: name2 }) => ({ id, name: name2 }))
+    activeTheme: snapshot2.config.themeId,
+    scale: snapshot2.config.scale,
+    petAutoStart: snapshot2.config.autoLaunch,
+    voiceInput: { enabled: snapshot2.config.voiceInputEnabled, provider: snapshot2.config.voiceProvider, language: snapshot2.config.voiceLanguage },
+    installedThemes: snapshot2.themes.map(({ id, name: name2 }) => ({ id, name: name2 }))
   };
 }
 function registerPetAgentCapabilities(ctx, runtime, settings) {
   ctx.systemPrompt.section({
     name: "tool:xy-deepseek-pet",
     order: 145,
-    text: "XY DeepSeek Pet is installed. It provides a desktop pet, replaceable theme/skin artwork, 20%-200% scaling, playful movement, system voice dictation on macOS and Windows, a configurable global shortcut that summons the pet to the pointer, a Desktop pet tab under Harness Settings > Plugins, and an optional desktop shortcut with a replaceable PNG icon. Use xy_pet when the user asks to inspect, open, resize, import, change, summon, or tune the pet/skin/voice input, or explicitly asks to create the desktop shortcut. Movement levels are approximate 0-100 fun levels. Voice input uses the operating system recognizer and never sends audio through the Harness bridge. When the user asks you to find or download a pet skin, you may download a licensed theme ZIP to a local path, report its source and license, then pass that local ZIP to xy_pet import_theme; never execute theme code or bypass validation. Pet appearance belongs to themes; shortcut artwork is configured separately. Optional notification sounds are managed by xy_pet_sounds only when that tool is available. Never request or reveal bridge credentials."
+    text: "XY DeepSeek Pet is installed. It provides a desktop pet, replaceable theme/skin artwork, 20%-200% scaling, playful movement, system voice dictation on macOS and Windows, a configurable global shortcut that summons the pet to the pointer, a Desktop pet section under Harness Settings, and an optional desktop shortcut with a replaceable PNG icon. Use xy_pet when the user asks to inspect, open, resize, import, change, summon, or tune the pet/skin/voice input, or explicitly asks to create the desktop shortcut. Movement levels are approximate 0-100 fun levels. Voice input uses the operating system recognizer and never sends audio through the Harness bridge. When the user asks you to find or download a pet skin, you may download a licensed theme ZIP to a local path, report its source and license, then pass that local ZIP to xy_pet import_theme; never execute theme code or bypass validation. Pet appearance belongs to themes; shortcut artwork is configured separately. Optional notification sounds are managed by xy_pet_sounds only when that tool is available. Never request or reveal bridge credentials."
   });
   ctx.tools.register(defineTool({
     name: "xy_pet",
@@ -4440,7 +4858,7 @@ function registerPetAgentCapabilities(ctx, runtime, settings) {
         message = "XY DeepSeek Pet is open.";
       } else if (args.operation === "open_settings") {
         runtime.openSettings();
-        message = "Harness Settings > Plugins is open at the Desktop pet tab.";
+        message = "Harness Settings is open at the Desktop pet section.";
       } else if (args.operation === "set_theme") {
         if (!args.theme_id) throw new Error("theme_id is required for set_theme");
         await settings.activateTheme(args.theme_id);
@@ -4804,23 +5222,44 @@ var DeepSeekHarnessAdapter = class {
     this.ctx = ctx;
   }
   roots() {
-    return this.ctx.agents.roots();
+    const registry = this.ctx.agents;
+    const agents = registry.list?.() ?? registry.roots?.() ?? [];
+    return agents.filter((agent) => this.isRoot(agent));
   }
   getAgent(id) {
     return this.ctx.agents.get(id);
   }
   isRoot(agent) {
-    return this.roots().includes(agent);
+    const header = agent.session?.header;
+    if (!header) return true;
+    return header.origin === void 0 && header.parentSession === void 0;
   }
   apiProxy() {
     return this.ctx.apiProxy;
   }
   bind(events) {
-    this.ctx.on("agent/created", ({ agent }) => events.onAgentCreated(agent));
-    this.ctx.on("agent/disposed", ({ agent }) => events.onAgentDisposed(agent));
-    this.ctx.on("agent/status", ({ agent, status }) => events.onAgentStatus(agent, status));
-    this.ctx.on("session/event", (session, event) => events.onSessionEvent(session, event));
-    this.ctx.on("agent/error", ({ agent }) => events.onAgentError(agent));
+    this.ctx.on("agent/created", ({ agent }) => {
+      events.onAgentCreated(agent);
+      return void 0;
+    });
+    this.ctx.on("agent/disposed", ({ agent }) => {
+      events.onAgentDisposed(agent);
+    });
+    this.ctx.on("agent/status", ({ agent, status }) => {
+      events.onAgentStatus(agent, status);
+    });
+    this.ctx.on("session/event", (session, event) => {
+      events.onSessionEvent(session, event);
+    });
+    this.ctx.on("agent/assistant-stream", ({ agent, frame }) => {
+      events.onAssistantStream?.(agent, frame);
+    });
+    this.ctx.on("agent/error", ({ agent, error }) => {
+      if (error === void 0) events.onAgentError(agent);
+      else events.onAgentError(agent, error);
+    });
+    this.ctx.on("approval/request", (request, next) => Promise.resolve(events.onApprovalRequest?.(request, next) ?? next()));
+    this.ctx.on("user-questions/request", (request, next) => Promise.resolve(events.onUserQuestionRequest?.(request, next) ?? next()));
   }
 };
 
@@ -4913,17 +5352,23 @@ function visibleAssistantText(event) {
   const text = event.data.message.content.filter((block) => block.type === "text").map((block) => block.text).join("\n\n").trim();
   return boundedActivityText(stripThinkBlocks(text));
 }
-function visibleAssistantChunk(event) {
-  if (event.type !== "assistant/chunk" || event.data.chunk.type !== "text-delta") return void 0;
-  return event.data.chunk.text;
-}
 function safeToolName(value) {
   if (typeof value !== "string") return "tool";
   return boundedStatusText(value)?.slice(0, 80) || "tool";
 }
 function toolResultCallId(event) {
   if (event.type !== "tool/result") return void 0;
-  return String(event.data.message.content[0].toolCallId);
+  const message = event.data.message;
+  const callId = message.toolCallId ?? message.content?.[0]?.toolCallId;
+  return callId === void 0 ? void 0 : String(callId);
+}
+function sessionEvents(session) {
+  const current = session;
+  if (typeof session.snapshotEvents === "function") return session.snapshotEvents();
+  return current.events ?? [];
+}
+function streamText(frame) {
+  return frame.type === "chunk" && frame.chunk.type === "text-delta" ? frame.chunk.text : void 0;
 }
 function approvalAuditEvent(event) {
   const candidate = event;
@@ -4949,8 +5394,9 @@ function visibleSessionTitle(event) {
   return title ? title.slice(0, 120) : void 0;
 }
 function latestVisibleSessionTitle(session) {
-  for (let index = session.events.length - 1; index >= 0; index -= 1) {
-    const event = session.events[index];
+  const events = sessionEvents(session);
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index];
     const title = visibleSessionTitle(event);
     if (title) return { title, updatedAt: event.time };
   }
@@ -5216,6 +5662,13 @@ var HarnessPetRuntime = class {
     this.selected = agent;
     const sessionId = String(session.id);
     if (this.reconcileApprovalAudit(session)) this.publishCurrentActivity(sessionId, event.time);
+    const legacyEvent = event;
+    if (legacyEvent.type === "assistant/chunk") {
+      if (legacyEvent.data?.chunk?.type === "text-delta" && typeof legacyEvent.data.chunk.text === "string" && typeof legacyEvent.time === "number") {
+        this.onAssistantTextChunk(sessionId, legacyEvent.data.chunk.text, legacyEvent.time);
+      }
+      return;
+    }
     const title = visibleSessionTitle(event);
     if (title) {
       this.updateSession(sessionId, { title, updatedAt: event.time });
@@ -5289,22 +5742,6 @@ var HarnessPetRuntime = class {
         this.publishCurrentActivity(sessionId, event.time);
         break;
       }
-      case "assistant/chunk": {
-        this.cancelPendingCompletion(sessionId);
-        const delta = visibleAssistantChunk(event);
-        if (!delta) break;
-        const stream = `${this.assistantStreams.get(sessionId) ?? ""}${delta}`.slice(0, MAX_ACTIVITY_TEXT);
-        this.assistantStreams.set(sessionId, stream);
-        const visibleStream = stripThinkBlocks(stream);
-        const activityText = boundedActivityText(visibleStream);
-        const text = boundedStatusText(visibleStream);
-        if (!text || !activityText) break;
-        this.lastAssistantText.set(sessionId, text);
-        this.upsertAssistantActivity(sessionId, activityText, event.time);
-        this.updateSession(sessionId, { text });
-        this.publish({ type: "assistant/text", sessionId, text, time: event.time });
-        break;
-      }
       case "assistant/message": {
         this.cancelPendingCompletion(sessionId);
         const activityText = visibleAssistantText(event);
@@ -5341,6 +5778,34 @@ var HarnessPetRuntime = class {
         }
         break;
     }
+  }
+  onAssistantStream(agent, frame) {
+    if (!this.isRoot(agent)) return;
+    this.touch(agent);
+    this.selected = agent;
+    const sessionId = String(agent.id);
+    if (frame.type === "start") {
+      this.assistantStreams.delete(sessionId);
+      this.cancelPendingCompletion(sessionId);
+      return;
+    }
+    if (frame.type !== "chunk") return;
+    const delta = streamText(frame);
+    if (!delta) return;
+    this.onAssistantTextChunk(sessionId, delta, frame.time);
+  }
+  onAssistantTextChunk(sessionId, delta, time) {
+    this.cancelPendingCompletion(sessionId);
+    const stream = `${this.assistantStreams.get(sessionId) ?? ""}${delta}`.slice(0, MAX_ACTIVITY_TEXT);
+    this.assistantStreams.set(sessionId, stream);
+    const visibleStream = stripThinkBlocks(stream);
+    const activityText = boundedActivityText(visibleStream);
+    const text = boundedStatusText(visibleStream);
+    if (!text || !activityText) return;
+    this.lastAssistantText.set(sessionId, text);
+    this.upsertAssistantActivity(sessionId, activityText, time);
+    this.updateSession(sessionId, { text });
+    this.publish({ type: "assistant/text", sessionId, text, time });
   }
   publishAttentionState(sessionId, time) {
     const answer = [...this.pendingApprovalAnswers.values()].reverse().find((pending) => pending.sessionId === sessionId);
@@ -5447,13 +5912,22 @@ var HarnessPetRuntime = class {
       return;
     }
     try {
-      const apiProxy = this.harness.apiProxy();
-      if (!apiProxy) throw new Error("official API Proxy is unavailable");
       const answers = message.answers.map((answer) => ({
         id: answer.id,
         selected: [...answer.selected],
         ...answer.custom ? { custom: answer.custom.trim() } : {}
       }));
+      if (pending.resolve) {
+        pending.resolve({ answers });
+        this.clearQuestionAnswers((entry) => entry.requestId === pending.requestId);
+        this.pendingQuestionCalls.delete(pending.sessionId);
+        this.publishCurrentActivity(pending.sessionId, Date.now());
+        this.send(socket, { type: "question-result", requestId: message.requestId, ok: true });
+        return;
+      }
+      const apiProxy = this.harness.apiProxy();
+      if (!apiProxy) throw new Error("official API Proxy is unavailable");
+      if (!pending.rpcId) throw new Error("legacy API request is unavailable");
       const receipt = await apiProxy.respond({
         type: "client-response",
         rpcId: pending.rpcId,
@@ -5488,8 +5962,18 @@ var HarnessPetRuntime = class {
       return;
     }
     try {
+      if (pending.resolve) {
+        pending.resolve(message.outcome);
+        this.rememberResolvedApproval(pending.sessionId, pending.approvalId);
+        this.clearApprovalAnswers((entry) => entry.requestId === pending.requestId);
+        this.pendingApprovals.get(pending.sessionId)?.delete(String(pending.approvalId));
+        this.publishCurrentActivity(pending.sessionId, Date.now());
+        this.send(socket, { type: "approval-result", requestId: message.requestId, ok: true });
+        return;
+      }
       const apiProxy = this.harness.apiProxy();
       if (!apiProxy) throw new Error("official API Proxy is unavailable");
+      if (!pending.rpcId) throw new Error("legacy API request is unavailable");
       const receipt = await apiProxy.respond({
         type: "client-response",
         rpcId: pending.rpcId,
@@ -5525,7 +6009,7 @@ var HarnessPetRuntime = class {
     }
     if (pendingIds.size === 0) return false;
     const decided = /* @__PURE__ */ new Set();
-    for (const event of session.events) {
+    for (const event of sessionEvents(session)) {
       const approval = approvalAuditEvent(event);
       if (approval?.type === "approval/decided" && pendingIds.has(approval.data.id)) decided.add(approval.data.id);
     }
@@ -5576,6 +6060,73 @@ var HarnessPetRuntime = class {
     this.selected = agent;
     this.updateSession(String(agent.id), { state: "error", unread: true, text: "Something went wrong" });
     this.publish({ type: "agent/error", sessionId: String(agent.id), text: "Something went wrong" });
+  }
+  async onApprovalRequest(request, next) {
+    const agent = request.agent;
+    if (!agent || !this.isRoot(agent) || !this.server) return next();
+    const sessionId = String(agent.id);
+    const requestId = randomUUID();
+    let resolvePending;
+    const answer = new Promise((resolve5) => {
+      resolvePending = resolve5;
+    });
+    const pending = {
+      requestId,
+      sessionId,
+      approvalId: requestId,
+      toolName: safeToolName(request.toolName),
+      ...resolvePending ? { resolve: resolvePending } : {}
+    };
+    this.pendingApprovalAnswers.set(requestId, pending);
+    const approvals = this.pendingApprovals.get(sessionId) ?? /* @__PURE__ */ new Map();
+    approvals.set(requestId, pending.toolName);
+    this.pendingApprovals.set(sessionId, approvals);
+    this.publishAttentionState(sessionId, Date.now());
+    const onAbort = () => resolvePending?.("cancelled");
+    request.signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const delegated = Promise.resolve().then(next).catch(() => "unavailable");
+      const outcome = await delegated.then((value) => value === "unavailable" ? answer : value);
+      return outcome;
+    } finally {
+      request.signal?.removeEventListener("abort", onAbort);
+      this.clearApprovalAnswers((entry) => entry.requestId === requestId);
+      this.pendingApprovals.get(sessionId)?.delete(requestId);
+      if (this.pendingApprovals.get(sessionId)?.size === 0) this.pendingApprovals.delete(sessionId);
+      this.publishCurrentActivity(sessionId, Date.now());
+    }
+  }
+  async onUserQuestionRequest(request, next) {
+    const agent = request.agent;
+    if (!agent || !this.isRoot(agent) || !this.server) return next();
+    const questions = sanitizeQuestions(request.questions);
+    if (!questions) return next();
+    const sessionId = String(agent.id);
+    const requestId = randomUUID();
+    let resolvePending;
+    const answer = new Promise((resolve5) => {
+      resolvePending = resolve5;
+    });
+    const pending = { requestId, sessionId, questions, ...resolvePending ? { resolve: resolvePending } : {} };
+    this.pendingQuestionAnswers.set(requestId, pending);
+    const callId = request.wait?.callId;
+    if (callId) {
+      const calls = this.pendingQuestionCalls.get(sessionId) ?? /* @__PURE__ */ new Set();
+      calls.add(String(callId));
+      this.pendingQuestionCalls.set(sessionId, calls);
+    }
+    this.publishAttentionState(sessionId, Date.now());
+    const onAbort = () => resolvePending?.({ answers: [] });
+    request.signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const delegated = Promise.resolve().then(next).catch(() => void 0);
+      return await delegated.then((value) => value ?? answer);
+    } finally {
+      request.signal?.removeEventListener("abort", onAbort);
+      this.clearQuestionAnswers((entry) => entry.requestId === requestId);
+      if (callId) this.pendingQuestionCalls.get(sessionId)?.delete(String(callId));
+      this.publishCurrentActivity(sessionId, Date.now());
+    }
   }
   accept(socket) {
     const authTimer = setTimeout(() => socket.close(1008, "Authentication required"), 2e3);

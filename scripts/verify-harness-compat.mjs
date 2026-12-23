@@ -9,8 +9,7 @@ const run = promisify(execFile)
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const packagePath = join(repositoryRoot, 'packages', 'harness-plugin', 'package.json')
 const compatibilityMatrix = new Map([
-  ['0.1.0-rc.6', 'supported'],
-  ['0.1.1-rc.2', 'candidate'],
+  ['0.3.0-rc.4', 'supported'],
 ])
 const harnessPackages = [
   '@deepseek-ai/dsh-agent',
@@ -24,10 +23,11 @@ const harnessPackages = [
 ]
 const requiredClientPackages = [
   '@deepseek-ai/dsh-api-remotes',
-  '@deepseek-ai/dsh-client-runtime',
-  '@deepseek-ai/dsh-client-ui-settings-plugins',
+  '@deepseek-ai/dsh-client-ui-slots',
+  '@deepseek-ai/dsh-client-ui-settings',
+  '@deepseek-ai/dsh-client-ui-plugin-manager',
 ]
-const requiredProfilePackages = ['@deepseek-ai/dsh-host-apiproxy', ...requiredClientPackages]
+const requiredProfilePackages = [...requiredClientPackages, '@deepseek-ai/dsh-client-ui-settings-general']
 
 function option(name) {
   const index = process.argv.indexOf(name)
@@ -72,7 +72,7 @@ await Promise.all(registryPackages.map(async (packageName) => {
 const temporaryRoot = await mkdtemp(join(tmpdir(), 'xy-pet-harness-compat-'))
 try {
   const dependencies = Object.fromEntries([
-    ['@deepseek-ai/cordis', '4.0.1'],
+    ['@deepseek-ai/cordis', '4.2.1'],
     ...harnessPackages.map((packageName) => [packageName, harnessVersion]),
   ])
   await writeFile(join(temporaryRoot, 'package.json'), `${JSON.stringify({

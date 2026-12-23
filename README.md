@@ -11,8 +11,8 @@
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-0.1.1-4EA8FF?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square">
-  <img alt="node" src="https://img.shields.io/badge/Node.js-22%2B-43853d?style=flat-square">
-  <img alt="harness" src="https://img.shields.io/badge/Harness-0.1.0--rc.6-1688f8?style=flat-square">
+  <img alt="node" src="https://img.shields.io/badge/Node.js-24.22.3%2B-43853d?style=flat-square">
+  <img alt="harness" src="https://img.shields.io/badge/Harness-0.3.0--rc.4-1688f8?style=flat-square">
   <img alt="macos" src="https://img.shields.io/badge/macOS-verified-111827?style=flat-square">
   <img alt="windows" src="https://img.shields.io/badge/Windows-source%20ready-111827?style=flat-square">
   <img alt="petdex" src="https://img.shields.io/badge/Petdex-v1%20%2F%20v2-7c3aed?style=flat-square">
@@ -135,7 +135,7 @@ XY Pet 是桌面上那只小鲸鱼：
 
 ## 安装
 
-需要 DeepSeek Harness `0.1.0-rc.6` 和 Node.js 22 或更高版本（走 Harness 的 `web` profile）。
+需要 DeepSeek Harness `0.3.0-rc.4` 和满足 `^24.22.3 || >=26.13.1` 的 Node.js（走 Harness 的 `web` profile）。
 
 1. 如果 `dsh web` 正在运行，先回到对应终端按 `Ctrl+C` 退出；
 2. 安装插件：
@@ -152,7 +152,7 @@ XY Pet 是桌面上那只小鲸鱼：
    dsh web
    ```
 
-启动后侧边栏会出现「打开桌宠」。首次安装可在「设置 > 插件 > 桌面宠物」中开启「随 Harness 启动」。
+启动后侧边栏会出现「打开桌宠」。首次安装可在「设置 > 桌面宠物」中开启「随 Harness 启动」。
 
 提示音扩展为可选插件：
 
@@ -174,7 +174,7 @@ dsh plugin --profile web add xy-deepseek-sounds
 - **语音输入**：长按小鲸鱼 `0.5` 秒（形变后说话），松开后文字上屏，回车发送；
 - **气泡交互**：单击气泡打字，审批直接点击「本次允许 / 拒绝」；
 - **右键菜单**：打开 Harness、回复最近会话、打开设置、重新连接或关闭桌宠；
-- **偏好设置**：位于 **设置 > 插件 > 桌面宠物**（主题选择、主题色定制、缩放大小、追鼠标、抛掷阻力、手势作用自由映射、提示音通道与 ZIP 导入）。
+- **偏好设置**：位于 **设置 > 桌面宠物**（主题选择、主题色定制、缩放大小、追鼠标、抛掷阻力、手势作用自由映射、提示音通道与 ZIP 导入）。
 
 ---
 

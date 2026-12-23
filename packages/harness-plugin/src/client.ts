@@ -441,15 +441,10 @@ function installSettingsDeepLink(): () => void {
       trigger?.click()
     } else {
       const dialog = document.querySelector<HTMLElement>('[role="dialog"]')
-      const petTab = dialog?.querySelector<HTMLButtonElement>('[role="tab"][id$="-tab-xy-deepseek-pet"]')
-      if (petTab) {
-        if (petTab.getAttribute('aria-selected') !== 'true') petTab.click()
-      } else {
-        const pluginsLabels = new Set(['插件', 'Plugins'])
-        const pluginsSection = [...(dialog?.querySelectorAll<HTMLButtonElement>('nav button') ?? [])]
-          .find((button) => pluginsLabels.has(button.textContent?.trim() ?? ''))
-        if (pluginsSection?.getAttribute('aria-current') !== 'true') pluginsSection?.click()
-      }
+      const sectionLabels = new Set(['桌面宠物', 'Desktop pet'])
+      const petSection = [...(dialog?.querySelectorAll<HTMLButtonElement>('nav button') ?? [])]
+        .find((button) => sectionLabels.has(button.textContent?.trim() ?? ''))
+      if (petSection?.getAttribute('aria-current') !== 'true') petSection?.click()
     }
     if (attempts >= 100) window.clearInterval(timer)
   }, 50)
@@ -465,7 +460,7 @@ export async function apply(ctx: any): Promise<() => Promise<void>> {
   const unmountRemote = await ctx.remote.$mount(TYPERT_REMOTE)
   const settingsFiber = ctx.inject(['remote.xyPet'], (scope: any) => {
     const remote = scope.remote.xyPet as PetRemote
-    scope.slots.inject('settings.plugins.tab', () => scope.slots.register({ name: 'settings.plugins.tab', id: 'xy-deepseek-pet', order: 100, label: useChinese() ? '桌面宠物' : 'Desktop pet' }, () => React.createElement(PetSettingsView, { remote })))
+    scope.slots.inject('settings.section', () => scope.slots.register({ name: 'settings.section', id: 'xy-deepseek-pet', order: 100, label: useChinese() ? '桌面宠物' : 'Desktop pet' }, () => React.createElement(PetSettingsView, { remote })))
   })
   const soundsFiber = ctx.inject(['remote.xySounds'], (scope: any) => { soundsRemote = scope.remote.xySounds as SoundsRemote; for (const listener of soundRemoteListeners) listener(soundsRemote) })
   await Promise.all([settingsFiber, soundsFiber])

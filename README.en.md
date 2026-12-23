@@ -11,8 +11,8 @@
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-0.1.1-4EA8FF?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square">
-  <img alt="node" src="https://img.shields.io/badge/Node.js-22%2B-43853d?style=flat-square">
-  <img alt="harness" src="https://img.shields.io/badge/Harness-0.1.0--rc.6-1688f8?style=flat-square">
+  <img alt="node" src="https://img.shields.io/badge/Node.js-24.22.3%2B-43853d?style=flat-square">
+  <img alt="harness" src="https://img.shields.io/badge/Harness-0.3.0--rc.4-1688f8?style=flat-square">
   <img alt="macos" src="https://img.shields.io/badge/macOS-verified-111827?style=flat-square">
   <img alt="windows" src="https://img.shields.io/badge/Windows-source%20ready-111827?style=flat-square">
   <img alt="petdex" src="https://img.shields.io/badge/Petdex-v1%20%2F%20v2-7c3aed?style=flat-square">
@@ -135,7 +135,7 @@ Whether you write code or just love customizing your setup, all components are c
 
 ## Installation
 
-Requires DeepSeek Harness `0.1.0-rc.6` and Node.js 22 or higher (on the Harness `web` profile).
+Requires DeepSeek Harness `0.3.0-rc.4` and Node.js matching `^24.22.3 || >=26.13.1` (on the Harness `web` profile).
 
 1. If `dsh web` is running, press `Ctrl+C` in the terminal to stop it.
 2. Install the plugin:
@@ -152,7 +152,7 @@ Requires DeepSeek Harness `0.1.0-rc.6` and Node.js 22 or higher (on the Harness 
    dsh web
    ```
 
-The sidebar will show "Open desktop pet". Enable "Launch with Harness" under **Settings > Plugins > Desktop pet** for automated launch.
+The sidebar will show "Open desktop pet". Enable "Launch with Harness" under **Settings > Desktop pet** for automated launch.
 
 Sound notifications are optional:
 
@@ -174,7 +174,7 @@ dsh plugin --profile web add xy-deepseek-sounds
 - **Voice Dictation**: Long-press `0.5` seconds (squashes on press), speak, release to review text, and press Enter to send;
 - **Inline Approvals**: Click floating bubbles to type replies or click "Allow once / Reject";
 - **Context Menu**: Right-click for quick access to Harness, reply, settings, reconnect, or close;
-- **Settings**: Visit **Settings > Plugins > Desktop pet** to customize themes, accent colors, scale, pointer chasing, fling resistance, gesture bindings, and sound channels.
+- **Settings**: Visit **Settings > Desktop pet** to customize themes, accent colors, scale, pointer chasing, fling resistance, gesture bindings, and sound channels.
 
 ---
 

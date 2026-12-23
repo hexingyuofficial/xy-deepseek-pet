@@ -39,12 +39,12 @@ describe('pet settings UI coverage', () => {
     expect(clientSource).toContain('c.explorerActionHint')
   })
 
-  it('mounts the pet as a Plugins tab and deep-links directly to it', () => {
-    expect(clientSource).toContain("scope.slots.inject('settings.plugins.tab'")
-    expect(clientSource).toContain("name: 'settings.plugins.tab', id: 'xy-deepseek-pet'")
+  it('mounts the pet as a settings section and deep-links directly to it', () => {
+    expect(clientSource).toContain("scope.slots.inject('settings.section'")
+    expect(clientSource).toContain("name: 'settings.section', id: 'xy-deepseek-pet'")
+    expect(clientSource).not.toContain("scope.slots.inject('settings.plugins.tab'")
     expect(clientSource).not.toContain("scope.slots.inject('settings.general.item'")
-    expect(clientSource).toContain('[role="tab"][id$="-tab-xy-deepseek-pet"]')
-    expect(clientSource).toContain("new Set(['插件', 'Plugins'])")
+    expect(clientSource).toContain("new Set(['桌面宠物', 'Desktop pet'])")
   })
 
   it('captures gesture selections before entering the deferred settings updater', () => {

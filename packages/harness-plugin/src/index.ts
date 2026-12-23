@@ -1,8 +1,12 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { AssistantStreamFrame } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-commands'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
+import type { ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
+import type { ApprovalRequestEvent } from '@deepseek-ai/dsh-user-approval/types'
+import type { AskUserQuestionAnswer, AskUserQuestionRequestEvent } from '@deepseek-ai/dsh-user-questions/types'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -77,15 +81,17 @@ interface PendingApprovalAnswer {
   requestId: string
   sessionId: string
   approvalId: string
-  rpcId: string
+  rpcId?: string
   toolName: string
+  resolve?: (outcome: ApprovalOutcome) => void
 }
 
 interface PendingQuestionAnswer {
   requestId: string
   sessionId: string
-  rpcId: string
+  rpcId?: string
   questions: PetQuestionItem[]
+  resolve?: (answer: AskUserQuestionAnswer) => void
 }
 
 interface PendingCompletion {
@@ -223,11 +229,6 @@ function visibleAssistantText(event: SessionEvent): string | undefined {
   return boundedActivityText(stripThinkBlocks(text))
 }
 
-function visibleAssistantChunk(event: SessionEvent): string | undefined {
-  if (event.type !== 'assistant/chunk' || event.data.chunk.type !== 'text-delta') return undefined
-  return event.data.chunk.text
-}
-
 function safeToolName(value: unknown): string {
   if (typeof value !== 'string') return 'tool'
   return boundedStatusText(value)?.slice(0, 80) || 'tool'
@@ -235,7 +236,19 @@ function safeToolName(value: unknown): string {
 
 function toolResultCallId(event: SessionEvent): string | undefined {
   if (event.type !== 'tool/result') return undefined
-  return String(event.data.message.content[0].toolCallId)
+  const message = event.data.message as typeof event.data.message & { content?: Array<{ toolCallId?: unknown }> }
+  const callId = message.toolCallId ?? message.content?.[0]?.toolCallId
+  return callId === undefined ? undefined : String(callId)
+}
+
+function sessionEvents(session: Session): readonly SessionEvent[] {
+  const current = session as Session & { events?: readonly SessionEvent[] }
+  if (typeof session.snapshotEvents === 'function') return session.snapshotEvents()
+  return current.events ?? []
+}
+
+function streamText(frame: AssistantStreamFrame): string | undefined {
+  return frame.type === 'chunk' && frame.chunk.type === 'text-delta' ? frame.chunk.text : undefined
 }
 
 type ApprovalAuditEvent =
@@ -269,8 +282,9 @@ function visibleSessionTitle(event: SessionEvent): string | undefined {
 }
 
 function latestVisibleSessionTitle(session: Session): { title: string; updatedAt: number } | undefined {
-  for (let index = session.events.length - 1; index >= 0; index -= 1) {
-    const event = session.events[index]!
+  const events = sessionEvents(session)
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]!
     const title = visibleSessionTitle(event)
     if (title) return { title, updatedAt: event.time }
   }
@@ -556,6 +570,13 @@ export class HarnessPetRuntime {
     this.selected = agent
     const sessionId = String(session.id)
     if (this.reconcileApprovalAudit(session)) this.publishCurrentActivity(sessionId, event.time)
+    const legacyEvent = event as unknown as { type?: unknown; time?: unknown; data?: { chunk?: { type?: unknown; text?: unknown } } }
+    if (legacyEvent.type === 'assistant/chunk') {
+      if (legacyEvent.data?.chunk?.type === 'text-delta' && typeof legacyEvent.data.chunk.text === 'string' && typeof legacyEvent.time === 'number') {
+        this.onAssistantTextChunk(sessionId, legacyEvent.data.chunk.text, legacyEvent.time)
+      }
+      return
+    }
     const title = visibleSessionTitle(event)
     if (title) {
       this.updateSession(sessionId, { title, updatedAt: event.time })
@@ -632,22 +653,6 @@ export class HarnessPetRuntime {
         this.publishCurrentActivity(sessionId, event.time)
         break
       }
-      case 'assistant/chunk': {
-        this.cancelPendingCompletion(sessionId)
-        const delta = visibleAssistantChunk(event)
-        if (!delta) break
-        const stream = `${this.assistantStreams.get(sessionId) ?? ''}${delta}`.slice(0, MAX_ACTIVITY_TEXT)
-        this.assistantStreams.set(sessionId, stream)
-        const visibleStream = stripThinkBlocks(stream)
-        const activityText = boundedActivityText(visibleStream)
-        const text = boundedStatusText(visibleStream)
-        if (!text || !activityText) break
-        this.lastAssistantText.set(sessionId, text)
-        this.upsertAssistantActivity(sessionId, activityText, event.time)
-        this.updateSession(sessionId, { text })
-        this.publish({ type: 'assistant/text', sessionId, text, time: event.time })
-        break
-      }
       case 'assistant/message': {
         this.cancelPendingCompletion(sessionId)
         const activityText = visibleAssistantText(event)
@@ -684,6 +689,36 @@ export class HarnessPetRuntime {
         }
         break
     }
+  }
+
+  onAssistantStream(agent: Agent, frame: AssistantStreamFrame): void {
+    if (!this.isRoot(agent)) return
+    this.touch(agent)
+    this.selected = agent
+    const sessionId = String(agent.id)
+    if (frame.type === 'start') {
+      this.assistantStreams.delete(sessionId)
+      this.cancelPendingCompletion(sessionId)
+      return
+    }
+    if (frame.type !== 'chunk') return
+    const delta = streamText(frame)
+    if (!delta) return
+    this.onAssistantTextChunk(sessionId, delta, frame.time)
+  }
+
+  private onAssistantTextChunk(sessionId: string, delta: string, time: number): void {
+    this.cancelPendingCompletion(sessionId)
+    const stream = `${this.assistantStreams.get(sessionId) ?? ''}${delta}`.slice(0, MAX_ACTIVITY_TEXT)
+    this.assistantStreams.set(sessionId, stream)
+    const visibleStream = stripThinkBlocks(stream)
+    const activityText = boundedActivityText(visibleStream)
+    const text = boundedStatusText(visibleStream)
+    if (!text || !activityText) return
+    this.lastAssistantText.set(sessionId, text)
+    this.upsertAssistantActivity(sessionId, activityText, time)
+    this.updateSession(sessionId, { text })
+    this.publish({ type: 'assistant/text', sessionId, text, time })
   }
 
   private publishAttentionState(sessionId: string, time: number): void {
@@ -802,13 +837,22 @@ export class HarnessPetRuntime {
       return
     }
     try {
-      const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
-      if (!apiProxy) throw new Error('official API Proxy is unavailable')
       const answers = message.answers.map((answer) => ({
         id: answer.id,
         selected: [...answer.selected],
         ...(answer.custom ? { custom: answer.custom.trim() } : {}),
       }))
+      if (pending.resolve) {
+        pending.resolve({ answers })
+        this.clearQuestionAnswers((entry) => entry.requestId === pending.requestId)
+        this.pendingQuestionCalls.delete(pending.sessionId)
+        this.publishCurrentActivity(pending.sessionId, Date.now())
+        this.send(socket, { type: 'question-result', requestId: message.requestId, ok: true })
+        return
+      }
+      const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
+      if (!apiProxy) throw new Error('official API Proxy is unavailable')
+      if (!pending.rpcId) throw new Error('legacy API request is unavailable')
       const receipt = await apiProxy.respond({
         type: 'client-response',
         rpcId: pending.rpcId,
@@ -848,8 +892,18 @@ export class HarnessPetRuntime {
       return
     }
     try {
+      if (pending.resolve) {
+        pending.resolve(message.outcome)
+        this.rememberResolvedApproval(pending.sessionId, pending.approvalId)
+        this.clearApprovalAnswers((entry) => entry.requestId === pending.requestId)
+        this.pendingApprovals.get(pending.sessionId)?.delete(String(pending.approvalId))
+        this.publishCurrentActivity(pending.sessionId, Date.now())
+        this.send(socket, { type: 'approval-result', requestId: message.requestId, ok: true })
+        return
+      }
       const apiProxy = this.harness.apiProxy<HarnessApiProxy>()
       if (!apiProxy) throw new Error('official API Proxy is unavailable')
+      if (!pending.rpcId) throw new Error('legacy API request is unavailable')
       const receipt = await apiProxy.respond({
         type: 'client-response',
         rpcId: pending.rpcId,
@@ -890,7 +944,7 @@ export class HarnessPetRuntime {
     if (pendingIds.size === 0) return false
 
     const decided = new Set<string>()
-    for (const event of session.events) {
+    for (const event of sessionEvents(session)) {
       const approval = approvalAuditEvent(event)
       if (approval?.type === 'approval/decided' && pendingIds.has(approval.data.id)) decided.add(approval.data.id)
     }
@@ -948,6 +1002,71 @@ export class HarnessPetRuntime {
     this.selected = agent
     this.updateSession(String(agent.id), { state: 'error', unread: true, text: 'Something went wrong' })
     this.publish({ type: 'agent/error', sessionId: String(agent.id), text: 'Something went wrong' })
+  }
+
+  async onApprovalRequest(request: ApprovalRequestEvent, next: () => Promise<ApprovalOutcome>): Promise<ApprovalOutcome> {
+    const agent = request.agent
+    if (!agent || !this.isRoot(agent) || !this.server) return next()
+    const sessionId = String(agent.id)
+    const requestId = randomUUID()
+    let resolvePending: ((outcome: ApprovalOutcome) => void) | undefined
+    const answer = new Promise<ApprovalOutcome>((resolve) => { resolvePending = resolve })
+    const pending: PendingApprovalAnswer = {
+      requestId,
+      sessionId,
+      approvalId: requestId,
+      toolName: safeToolName(request.toolName),
+      ...(resolvePending ? { resolve: resolvePending } : {}),
+    }
+    this.pendingApprovalAnswers.set(requestId, pending)
+    const approvals = this.pendingApprovals.get(sessionId) ?? new Map<string, string>()
+    approvals.set(requestId, pending.toolName)
+    this.pendingApprovals.set(sessionId, approvals)
+    this.publishAttentionState(sessionId, Date.now())
+    const onAbort = () => resolvePending?.('cancelled')
+    request.signal?.addEventListener('abort', onAbort, { once: true })
+    try {
+      const delegated = Promise.resolve().then(next).catch(() => 'unavailable' as const)
+      const outcome = await delegated.then((value) => value === 'unavailable' ? answer : value)
+      return outcome
+    } finally {
+      request.signal?.removeEventListener('abort', onAbort)
+      this.clearApprovalAnswers((entry) => entry.requestId === requestId)
+      this.pendingApprovals.get(sessionId)?.delete(requestId)
+      if (this.pendingApprovals.get(sessionId)?.size === 0) this.pendingApprovals.delete(sessionId)
+      this.publishCurrentActivity(sessionId, Date.now())
+    }
+  }
+
+  async onUserQuestionRequest(request: AskUserQuestionRequestEvent, next: () => Promise<AskUserQuestionAnswer>): Promise<AskUserQuestionAnswer> {
+    const agent = request.agent
+    if (!agent || !this.isRoot(agent) || !this.server) return next()
+    const questions = sanitizeQuestions(request.questions)
+    if (!questions) return next()
+    const sessionId = String(agent.id)
+    const requestId = randomUUID()
+    let resolvePending: ((answer: AskUserQuestionAnswer) => void) | undefined
+    const answer = new Promise<AskUserQuestionAnswer>((resolve) => { resolvePending = resolve })
+    const pending: PendingQuestionAnswer = { requestId, sessionId, questions, ...(resolvePending ? { resolve: resolvePending } : {}) }
+    this.pendingQuestionAnswers.set(requestId, pending)
+    const callId = request.wait?.callId
+    if (callId) {
+      const calls = this.pendingQuestionCalls.get(sessionId) ?? new Set<string>()
+      calls.add(String(callId))
+      this.pendingQuestionCalls.set(sessionId, calls)
+    }
+    this.publishAttentionState(sessionId, Date.now())
+    const onAbort = () => resolvePending?.({ answers: [] })
+    request.signal?.addEventListener('abort', onAbort, { once: true })
+    try {
+      const delegated = Promise.resolve().then(next).catch(() => undefined)
+      return await delegated.then((value) => value ?? answer)
+    } finally {
+      request.signal?.removeEventListener('abort', onAbort)
+      this.clearQuestionAnswers((entry) => entry.requestId === requestId)
+      if (callId) this.pendingQuestionCalls.get(sessionId)?.delete(String(callId))
+      this.publishCurrentActivity(sessionId, Date.now())
+    }
   }
 
   private accept(socket: WebSocket): void {

@@ -38,5 +38,8 @@
   "bugs": {
     "url": "https://github.com/hexingyuofficial/xy-deepseek-pet/issues"
   },
-  "homepage": "https://github.com/hexingyuofficial/xy-deepseek-pet#readme"
+  "homepage": "https://github.com/hexingyuofficial/xy-deepseek-pet#readme",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  }
 }

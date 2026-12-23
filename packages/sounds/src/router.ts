@@ -52,9 +52,10 @@ export class SoundEventRouter {
     }
 
     if (event.type !== 'tool/result') return undefined
-    const callId = String(event.data.message.source.callId)
+    const message = event.data.message as typeof event.data.message & { content?: Array<{ toolCallId?: unknown; isError?: unknown }> }
+    const callId = String(message.toolCallId ?? message.content?.[0]?.toolCallId)
     if (!this.seenToolCalls.add(`${sessionId}:${event.data.turn}:${callId}`)) return undefined
-    const channel: SoundChannel = event.data.message.content[0].isError === true || event.data.error !== undefined
+    const channel: SoundChannel = message.isError === true || message.content?.[0]?.isError === true || event.data.error !== undefined
       ? 'toolFailure'
       : 'toolSuccess'
     return this.request(channel, sessionId, event.data.turn, event.seq, event.time)
