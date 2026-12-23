@@ -25,6 +25,7 @@ jobs:
           node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @xy-deepseek-pet/protocol build
       - run: pnpm verify:harness-compat -- --harness-version ${{ matrix.harness-version }}
 
   verify:
