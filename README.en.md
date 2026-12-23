@@ -175,6 +175,7 @@ dsh plugin --profile web add xy-deepseek-sounds
 - **Inline Approvals**: Click floating bubbles to type replies or click "Allow once / Reject";
 - **Context Menu**: Right-click for quick access to Harness, reply, settings, reconnect, or close;
 - **Settings**: Visit **Settings > Desktop pet** to customize themes, accent colors, scale, pointer chasing, fling resistance, gesture bindings, and sound channels.
+- **Settings**: Visit **Settings > Plugins > Desktop pet** to customize themes, accent colors, scale, pointer chasing, fling resistance, gesture bindings, and sound channels.
 
 ---
 
